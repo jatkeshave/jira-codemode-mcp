@@ -306,7 +306,14 @@ export async function startHttpMcpServer(
   };
 
   const httpServer = createServer((req, res) => {
-    const requestUrl = new URL(req.url ?? "/", "http://127.0.0.1");
+    let requestUrl: URL;
+    try {
+      requestUrl = new URL(req.url ?? "/", "http://127.0.0.1");
+    } catch {
+      sendJsonResponse(res, 400, { error: "Bad Request" });
+      return;
+    }
+
     if (requestUrl.pathname === "/health" && req.method === "GET") {
       sendJsonResponse(res, 200, {
         ok: true,

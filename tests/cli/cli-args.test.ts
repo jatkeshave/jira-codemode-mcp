@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -233,6 +234,26 @@ describe("runCli", () => {
         body: "{}",
       });
       expect(badSessionRes.status).toBe(404);
+
+      const rawBadUrlResponse = await new Promise<string>((resolveRaw, rejectRaw) => {
+        const socket = createConnection({ host: "127.0.0.1", port: serverHandle.port }, () => {
+          socket.write(
+            "GET http://[invalid HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n",
+          );
+        });
+        let raw = "";
+        socket.setEncoding("utf8");
+        socket.on("data", (chunk) => {
+          raw += chunk;
+        });
+        socket.on("end", () => resolveRaw(raw));
+        socket.on("error", rejectRaw);
+      });
+      expect(rawBadUrlResponse).toContain("400");
+      expect(rawBadUrlResponse).toContain("Bad Request");
+
+      const stillHealthyRes = await fetch(`http://127.0.0.1:${serverHandle.port}/health`);
+      expect(stillHealthyRes.status).toBe(200);
 
       await transport.terminateSession();
       await client.close();
