@@ -1,0 +1,8 @@
+staged_secrets=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env(\.[^/]+)?$|(^|/)\.dev\.vars$' | grep -vE '(^|/)\.env\.example$' || true)
+if [ -n "$staged_secrets" ]; then
+  echo "ERROR: Refusing to commit secret env file(s):" >&2
+  echo "$staged_secrets" >&2
+  exit 1
+fi
+
+pnpm exec lint-staged && pnpm run typecheck
