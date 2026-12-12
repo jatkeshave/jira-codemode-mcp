@@ -60,6 +60,10 @@
     "sync:spec": "tsx scripts/sync-spec.ts",
     "test:pack": "tsx scripts/smoke-pack.ts",
     "validate:mcp": "tsx scripts/mcp-registry.ts validate",
+    "login:mcp": "tsx scripts/mcp-registry.ts login",
+    "publish:mcp": "tsx scripts/mcp-registry.ts publish",
+    "publish:npm": "pnpm run build && pnpm publish --access public",
+    "release": "pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build && pnpm run test:pack && pnpm run validate:mcp && pnpm publish --access public && pnpm run publish:mcp",
     "wiki:push": "tsx scripts/push-wiki.ts",
     "prepare": "husky"
   },

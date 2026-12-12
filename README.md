@@ -286,6 +286,18 @@ pnpm run test:pack     # Pack .tgz, assert no .env inside, smoke-test npx & pnx
 pnpm run validate:mcp  # Validate server.json against Official MCP Registry
 ```
 
+### Releasing & Publishing
+
+```bash
+pnpm run publish:npm         # Build with Vite 8 and publish package to npm (--access public)
+pnpm run login:mcp github    # Authenticate with Official MCP Registry via GitHub device login
+pnpm run publish:mcp         # Publish server.json to Official MCP Registry
+pnpm run release             # Run full quality gate, test:pack, validate:mcp, npm publish, and publish:mcp
+pnpm run wiki:push           # Mirror wiki/*.md to the GitHub Wiki repository
+```
+
+> **Note:** Authenticate with npm (browser WebAuthn/2FA) and run `pnpm run login:mcp github` before `pnpm run publish:mcp` or `pnpm run release`. Before running `pnpm run wiki:push` for the first time, initialize the Wiki once at `https://github.com/jatkeshave/jira-codemode-mcp/wiki` (**Create the first page** -> save).
+
 ---
 
 ## Cloudflare Workers Deployment
