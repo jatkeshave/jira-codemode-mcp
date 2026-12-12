@@ -1,0 +1,31 @@
+name: Feature Request
+description: Propose a new capability, integration, or improvement
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What Jira workflow or MCP capability is currently missing or difficult?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you would like this to behave (CLI flags, specs, sandbox, Cloudflare Worker, docs).
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Affected Area
+      options:
+        - label: OpenAPI Specs (Platform / Agile / JSM)
+        - label: Auth / Jira Proxy / Read-Only Guard
+        - label: Node Sandbox / Worker Executor
+        - label: CLI / Doctor / Client Configs
+        - label: Documentation / Wiki

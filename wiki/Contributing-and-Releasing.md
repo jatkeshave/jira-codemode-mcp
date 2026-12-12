@@ -1,0 +1,55 @@
+# Contributing and Releasing
+
+## Local Development Setup
+
+```bash
+git clone https://github.com/jatkeshave/jira-codemode-mcp.git
+cd jira-codemode-mcp
+pnpm install
+cp .env.example .env
+```
+
+Never use `npm` or `yarn` in this repository. All workspace settings and dependency pins live in `pnpm-workspace.yaml` (`catalog:`), and Vite 8 uses `build.rolldownOptions` in `vite.config.ts`.
+
+## Quality Gate
+
+Run the full quality gate locally before opening a PR:
+
+```bash
+pnpm run lint          # Biome lint + format check
+pnpm run typecheck     # Strict TypeScript check
+pnpm test              # Vitest unit + MCP integration suite
+pnpm run build         # Vite 8 multi-entry build + .d.ts + specs copy
+pnpm run test:pack     # Tarball check (no .env) + npx/pnx smoke test
+pnpm run validate:mcp  # Official MCP Registry server.json validation
+```
+
+If you edit `AGENTS.md` or rule/skill files, keep them compliant with Strict ASD-STE100 and check with `ste-lint.py`.
+
+## Git Hooks & Conventional Commits
+
+Husky v9 enforces:
+
+- **`.husky/pre-commit`**: Blocks staged `.env` / `.env.*` (except `.env.example`) / `.dev.vars`, then runs `lint-staged` (Biome) and `pnpm run typecheck`.
+- **`.husky/commit-msg`**: Enforces Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `ci:`, `refactor:`, `test:`) via `commitlint`.
+- **`.husky/pre-push`**: Runs `pnpm test`.
+
+## Automated CI/CD Workflows
+
+Five GitHub Actions workflows keep releases, specs, wiki pages, and security automated:
+
+| Workflow             | Trigger                                        | Purpose                                                                                                                                                                    |
+| -------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`             | Push / PR to `main`                            | Checks `AGENTS.md`, runs full quality gate, and runs `test:pack` across Ubuntu, macOS, and Windows                                                                         |
+| `release.yml`        | Push to `main`                                 | Runs Release Please (`package.json` + `server.json`), publishes to npm via OIDC `--provenance`, and publishes `server.json` to the Official MCP Registry via `github-oidc` |
+| `sync-wiki.yml`      | Changes to `wiki/**` or `scripts/push-wiki.ts` | Mirrors `wiki/*.md` to `jatkeshave/jira-codemode-mcp.wiki.git` via `pnpm run wiki:push`                                                                                    |
+| `sync-jira-spec.yml` | Weekly (Monday 06:00 UTC) & manual dispatch    | Runs `pnpm run sync:spec`, validates tests/build, and opens a PR if Atlassian OAS3 specs changed                                                                           |
+| `security.yml`       | Push / PR / Weekly                             | Runs CodeQL (`javascript-typescript`), `pnpm audit --audit-level=high`, and secret-tracking checks                                                                         |
+
+## Pushing the GitHub Wiki Manually
+
+Before `sync-wiki.yml` or `pnpm run wiki:push` can push for the first time, initialize the Wiki once via the GitHub UI (**Wiki** tab -> **Create the first page**), then run:
+
+```bash
+pnpm run wiki:push
+```

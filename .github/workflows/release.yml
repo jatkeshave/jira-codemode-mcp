@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  release-please:
+    name: Release Please & Keyless OIDC Publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run Release Please
+        id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: Checkout release tag
+        if: steps.release.outputs.release_created == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.tag_name }}
+
+      - name: Setup pnpm
+        if: steps.release.outputs.release_created == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js for OIDC Trusted Publishing
+        if: steps.release.outputs.release_created == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        if: steps.release.outputs.release_created == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify full release gate
+        if: steps.release.outputs.release_created == 'true'
+        run: pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build && pnpm run test:pack && pnpm run validate:mcp
+
+      - name: Publish package to npm with provenance
+        if: steps.release.outputs.release_created == 'true'
+        run: pnpm publish --access public --provenance --no-git-checks
+
+      - name: Authenticate with Official MCP Registry (GitHub OIDC)
+        if: steps.release.outputs.release_created == 'true'
+        run: pnpm exec tsx scripts/mcp-registry.ts login github-oidc
+
+      - name: Publish server.json to Official MCP Registry
+        if: steps.release.outputs.release_created == 'true'
+        run: pnpm exec tsx scripts/mcp-registry.ts publish server.json

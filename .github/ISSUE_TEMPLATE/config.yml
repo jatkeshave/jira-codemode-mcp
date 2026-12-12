@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation & Wiki
+    url: https://github.com/jatkeshave/jira-codemode-mcp/wiki
+    about: Setup guides, authentication docs, Code Mode recipes, and Cloudflare Workers deployment.
+  - name: Report a Security Vulnerability
+    url: https://github.com/jatkeshave/jira-codemode-mcp/security/advisories/new
+    about: Privately report security issues instead of opening a public issue.

@@ -1,0 +1,339 @@
+# `jira-codemode-mcp`
+
+[![CI](https://github.com/jatkeshave/jira-codemode-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/jatkeshave/jira-codemode-mcp/actions/workflows/ci.yml)
+[![Security](https://github.com/jatkeshave/jira-codemode-mcp/actions/workflows/security.yml/badge.svg)](https://github.com/jatkeshave/jira-codemode-mcp/actions/workflows/security.yml)
+[![npm version](https://img.shields.io/npm/v/jira-codemode-mcp)](https://www.npmjs.com/package/jira-codemode-mcp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
+**Complete Jira Cloud OpenAPI 3.0 MCP server (Platform v3 + Software Agile + Jira Service Management) powered by Cloudflare Code Mode (`@cloudflare/codemode`).**
+
+Instead of flooding your LLM context window with hundreds of individual MCP tool schemas (~300,000+ tokens), `jira-codemode-mcp` exposes **811 Jira Cloud operations across 562 paths** behind just **two progressive-discovery tools** (`search` and `execute`, ~1,000 tokens total).
+
+---
+
+## Why Code Mode?
+
+| Metric                  | Traditional One-Tool-Per-Endpoint MCP | `jira-codemode-mcp` (Code Mode)                                         |
+| ----------------------- | ------------------------------------- | ----------------------------------------------------------------------- |
+| Exposed MCP tools       | 800+ tool definitions                 | **2 tools** (`search`, `execute`)                                       |
+| Context window overhead | ~300,000+ tokens upfront              | **~1,000 tokens** upfront                                               |
+| Multi-step workflows    | Multiple LLM round-trips per call     | **Single `execute` script** (boards -> sprints -> JQL -> transform)     |
+| Response projection     | Full custom-field bloat per issue     | **Filter/aggregate in sandbox** before returning to model               |
+| Credential exposure     | Often coupled to server runtime       | **Zero-secret sandbox** (`env: {}`, no `fetch`, SSRF-locked host proxy) |
+
+## Complete Jira Cloud OAS3 Coverage
+
+Bundled, compacted, and schema-namespaced from official Atlassian OpenAPI 3.0 specs (`specs/manifest.json`):
+
+| Spec ID    | Product                                                   | Paths   | Endpoints | Schemas   | Schema Prefix  | Tag Prefix   |
+| ---------- | --------------------------------------------------------- | ------- | --------- | --------- | -------------- | ------------ |
+| `platform` | Jira Cloud Platform REST API v3 (`/rest/api/3`)           | 434     | 631       | 1,038     | _(unprefixed)_ | `[Platform]` |
+| `agile`    | Jira Software Agile REST API (`/rest/agile/1.0`)          | 78      | 105       | 66        | `Agile_`       | `[Agile]`    |
+| `jsm`      | Jira Service Management REST API (`/rest/servicedeskapi`) | 50      | 75        | 117       | `Jsm_`         | `[JSM]`      |
+| **Total**  | **All 3 specs (`platform,agile,jsm`)**                    | **562** | **811**   | **1,221** | —              | —            |
+
+Overlapping schemas (`IssueBean`, `ErrorCollection`, `UserBean`, `PageBean`) are isolated by prefixing Agile (`Agile_*`) and JSM (`Jsm_*`) component definitions and `#/components/...` `$ref` pointers while preserving circular `$ref` structures (ADF nodes, nested beans) for `@cloudflare/codemode`.
+
+---
+
+## Quick Start (`npx` & `pnx`)
+
+Requires **Node.js `>=22.0.0`** (for Node.js `--permission` sandbox isolation and native `.env` loading). Zero native C++ build scripts are required at runtime, so `npx` and `pnx` run without build prompts.
+
+```bash
+# Run with npx
+npx -y jira-codemode-mcp --help
+
+# Run with pnpm v12 pnx (or pnpm dlx)
+pnx jira-codemode-mcp --help
+```
+
+### Verify Jira Connectivity (`--doctor`)
+
+Run `--doctor` with your Jira credentials to test `GET /rest/api/3/myself`, inspect enabled endpoint counts, and print client configuration snippets:
+
+```bash
+JIRA_BASE_URL="https://your-domain.atlassian.net" \
+JIRA_EMAIL="you@example.com" \
+JIRA_API_TOKEN="your-atlassian-api-token" \
+npx -y jira-codemode-mcp --doctor
+```
+
+With `pnx`:
+
+```bash
+JIRA_BASE_URL="https://your-domain.atlassian.net" \
+JIRA_EMAIL="you@example.com" \
+JIRA_API_TOKEN="your-atlassian-api-token" \
+pnx jira-codemode-mcp --doctor
+```
+
+---
+
+## CLI Flags & Environment Variables
+
+### CLI Flags
+
+| Flag                 | Default              | Description                                                                                   |
+| -------------------- | -------------------- | --------------------------------------------------------------------------------------------- |
+| `--transport <mode>` | `stdio`              | Transport mode: `stdio` or `http` (`StreamableHTTPServerTransport` on `127.0.0.1:<port>/mcp`) |
+| `--port <number>`    | `3000`               | HTTP server port when `--transport http` is active                                            |
+| `--specs <list>`     | `platform,agile,jsm` | Comma-separated Jira OpenAPI specs to load (`platform`, `agile`, `jsm`)                       |
+| `--read-only`        | `false`              | Block mutating HTTP methods while allowing `GET`, `HEAD`, and safe read-only JQL `POST` paths |
+| `--env-file <path>`  | `.env`               | Load environment variables from a file if present (never throws if absent)                    |
+| `--doctor`           | `false`              | Validate auth via `GET /rest/api/3/myself`, report loaded spec stats, and exit                |
+| `--version`, `-v`    | —                    | Print package version and exit                                                                |
+| `--help`, `-h`       | —                    | Print CLI usage help and exit                                                                 |
+
+### Environment Variables
+
+| Variable            | Required    | Default              | Description                                                                                                     |
+| ------------------- | ----------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `JIRA_BASE_URL`     | Basic / PAT | —                    | Jira site URL (e.g., `https://your-domain.atlassian.net`; `http://` allowed only for `localhost` / `127.0.0.1`) |
+| `JIRA_EMAIL`        | Basic       | —                    | Atlassian account email for Basic authentication                                                                |
+| `JIRA_API_TOKEN`    | Basic       | —                    | Atlassian API token for Basic authentication                                                                    |
+| `JIRA_CLOUD_ID`     | OAuth       | —                    | Atlassian Cloud ID for OAuth 2.0 (3LO) (`https://api.atlassian.com/ex/jira/<cloudId>`)                          |
+| `JIRA_ACCESS_TOKEN` | OAuth       | —                    | OAuth 2.0 (3LO) Bearer access token                                                                             |
+| `JIRA_PAT`          | PAT         | —                    | Bearer Personal Access Token (PAT)                                                                              |
+| `JIRA_SPECS`        | No          | `platform,agile,jsm` | Comma-separated specs to expose                                                                                 |
+| `JIRA_READ_ONLY`    | No          | `false`              | Set `true` or `1` to enforce read-only mode                                                                     |
+| `JIRA_TIMEOUT_MS`   | No          | `30000`              | Outbound Jira HTTP timeout in milliseconds                                                                      |
+| `JIRA_MAX_RETRIES`  | No          | `2`                  | Max retry attempts on HTTP `429` / `503` honoring `Retry-After`                                                 |
+
+---
+
+## MCP Client Configuration
+
+All clients can launch `jira-codemode-mcp` via `npx` or `pnx`. Pass `--read-only` or `--specs platform,agile` inside `args` whenever you want to restrict surface area.
+
+<details>
+<summary><strong>Claude Desktop</strong> (<code>claude_desktop_config.json</code>)</summary>
+
+```json
+{
+  "mcpServers": {
+    "jira": {
+      "command": "npx",
+      "args": ["-y", "jira-codemode-mcp"],
+      "env": {
+        "JIRA_BASE_URL": "https://your-domain.atlassian.net",
+        "JIRA_EMAIL": "you@example.com",
+        "JIRA_API_TOKEN": "your-atlassian-api-token",
+        "JIRA_SPECS": "platform,agile,jsm",
+        "JIRA_READ_ONLY": "false"
+      }
+    }
+  }
+}
+```
+
+Or using `pnx` (`pnpm` v12):
+
+```json
+{
+  "mcpServers": {
+    "jira": {
+      "command": "pnx",
+      "args": ["jira-codemode-mcp"],
+      "env": {
+        "JIRA_BASE_URL": "https://your-domain.atlassian.net",
+        "JIRA_EMAIL": "you@example.com",
+        "JIRA_API_TOKEN": "your-atlassian-api-token"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Claude Code</strong> (<code>claude mcp add</code> or <code>.mcp.json</code>)</summary>
+
+```bash
+claude mcp add jira \
+  -e JIRA_BASE_URL="https://your-domain.atlassian.net" \
+  -e JIRA_EMAIL="you@example.com" \
+  -e JIRA_API_TOKEN="your-atlassian-api-token" \
+  -- npx -y jira-codemode-mcp
+```
+
+With `pnx`:
+
+```bash
+claude mcp add jira \
+  -e JIRA_BASE_URL="https://your-domain.atlassian.net" \
+  -e JIRA_EMAIL="you@example.com" \
+  -e JIRA_API_TOKEN="your-atlassian-api-token" \
+  -- pnx jira-codemode-mcp
+```
+
+</details>
+
+<details>
+<summary><strong>Cursor</strong> (<code>~/.cursor/mcp.json</code> or <code>.cursor/mcp.json</code>)</summary>
+
+```json
+{
+  "mcpServers": {
+    "jira": {
+      "command": "npx",
+      "args": ["-y", "jira-codemode-mcp", "--read-only"],
+      "env": {
+        "JIRA_BASE_URL": "https://your-domain.atlassian.net",
+        "JIRA_EMAIL": "you@example.com",
+        "JIRA_API_TOKEN": "your-atlassian-api-token"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>VS Code</strong> (<code>.vscode/mcp.json</code>)</summary>
+
+```json
+{
+  "servers": {
+    "jira": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "jira-codemode-mcp"],
+      "env": {
+        "JIRA_BASE_URL": "https://your-domain.atlassian.net",
+        "JIRA_EMAIL": "you@example.com",
+        "JIRA_API_TOKEN": "your-atlassian-api-token"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Windsurf</strong> (<code>~/.codeium/windsurf/mcp_config.json</code>)</summary>
+
+```json
+{
+  "mcpServers": {
+    "jira": {
+      "command": "npx",
+      "args": ["-y", "jira-codemode-mcp"],
+      "env": {
+        "JIRA_BASE_URL": "https://your-domain.atlassian.net",
+        "JIRA_EMAIL": "you@example.com",
+        "JIRA_API_TOKEN": "your-atlassian-api-token"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Antigravity</strong> (<code>~/.gemini/antigravity/mcp_config.json</code>)</summary>
+
+```json
+{
+  "mcpServers": {
+    "jira": {
+      "command": "npx",
+      "args": ["-y", "jira-codemode-mcp"],
+      "env": {
+        "JIRA_BASE_URL": "https://your-domain.atlassian.net",
+        "JIRA_EMAIL": "you@example.com",
+        "JIRA_API_TOKEN": "your-atlassian-api-token",
+        "JIRA_SPECS": "platform,agile,jsm"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+---
+
+## Local Development Workflow
+
+This repository uses **Vite 8 (Rolldown + `vite-plugin-dts`)** and **`pnpm` v12** with centralized `catalog:` pins in [`pnpm-workspace.yaml`](./pnpm-workspace.yaml).
+
+```bash
+# 1. Install dependencies with pnpm v12 (never use npm or yarn)
+pnpm install
+
+# 2. Copy the committed template into an untracked local .env file
+cp .env.example .env
+
+# 3. Fill in your Jira credentials in .env, then verify connectivity
+pnpm run doctor
+```
+
+> **Secret Hygiene:** `.env`, `.env.*` (except `.env.example`), and `.dev.vars` are ignored by `.gitignore`, rejected by `.husky/pre-commit`, and excluded from published npm packages via `package.json#files`. Never commit `.env`.
+
+### Scripts
+
+```bash
+pnpm run lint          # Biome check
+pnpm run typecheck     # Strict TypeScript (tsc --noEmit)
+pnpm test              # Vitest unit + MCP InMemoryTransport integration suite
+pnpm run build         # Vite 8 Rolldown multi-entry build + dts + specs copy
+pnpm run test:pack     # Pack .tgz, assert no .env inside, smoke-test npx & pnx
+pnpm run validate:mcp  # Validate server.json against Official MCP Registry
+```
+
+---
+
+## Cloudflare Workers Deployment
+
+Deploy `jira-codemode-mcp` remotely over Streamable HTTP (`/mcp`) using `src/worker.ts`, `wrangler.jsonc`, and `DynamicWorkerExecutor` (Workers Dynamic Loader binding):
+
+```bash
+# Local dev secrets (gitignored, never committed)
+cat <<'EOF' > .dev.vars
+JIRA_BASE_URL=https://your-domain.atlassian.net
+JIRA_EMAIL=you@example.com
+JIRA_API_TOKEN=your-atlassian-api-token
+EOF
+
+pnpm exec wrangler dev
+
+# Production deploy + Worker secrets
+pnpm exec wrangler secret put JIRA_BASE_URL
+pnpm exec wrangler secret put JIRA_EMAIL
+pnpm exec wrangler secret put JIRA_API_TOKEN
+pnpm exec wrangler deploy
+```
+
+See the [Cloudflare Workers Deployment wiki page](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Cloudflare-Workers-Deployment) for OAuth/PAT configuration and Workers Paid plan requirements.
+
+---
+
+## Security & Architecture Highlights
+
+- **Node 22+ `--permission` Sandbox (`NodeSandboxExecutor`)**: Untrusted Code Mode scripts execute in a child process with `env: {}`, restricted read-only FS scope, zero write/child-process/worker permissions, heap cap, `fetch`/`WebSocket` removed, and a fresh `vm.createContext` compartment killed via `SIGKILL` on timeout.
+- **SSRF Origin Locking**: `createJiraRequester` rejects absolute URLs, `//`, backslashes, control characters, and `..` traversal before calling `fetch`, keeping all requests locked to `resolveJiraOrigin(config.auth)`.
+- **Safe Read-Only Mode (`--read-only` / `JIRA_READ_ONLY=true`)**: Blocks all mutating methods (`PUT`, `PATCH`, `DELETE`, mutating `POST`) while allowing `GET`, `HEAD`, and Jira Cloud v3's read-only `POST` endpoints (`/rest/api/3/search/jql`, `/rest/api/3/search/id`, `/rest/api/3/jql/parse`, `/rest/api/3/jql/match`, `/rest/api/3/expression/eval`).
+- **MCP `stdio` Purity**: All server diagnostics write strictly to `stderr` so JSON-RPC frames on `stdout` stay uncorrupted.
+
+---
+
+## Documentation Wiki
+
+Full guides live in [`wiki/`](./wiki) and mirror automatically to the [GitHub Wiki](https://github.com/jatkeshave/jira-codemode-mcp/wiki):
+
+- [Architecture and Code Mode](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Architecture-and-Code-Mode)
+- [Authentication Guide](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Authentication-Guide)
+- [Client Setup Guides](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Client-Setup-Guides)
+- [Cloudflare Workers Deployment](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Cloudflare-Workers-Deployment)
+- [Code Mode Recipes](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Code-Mode-Recipes)
+- [Security and Sandboxing](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Security-and-Sandboxing)
+- [Contributing and Releasing](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Contributing-and-Releasing)
+
+## License
+
+[MIT](./LICENSE) © 2026 `jatkeshave`
