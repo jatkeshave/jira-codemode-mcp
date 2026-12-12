@@ -1,0 +1,81 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.jatkeshave/jira-codemode-mcp",
+  "title": "Jira Code Mode MCP",
+  "description": "Complete Jira Cloud OAS3 (Platform, Agile, JSM) MCP server powered by Cloudflare Code Mode.",
+  "version": "0.1.0",
+  "websiteUrl": "https://github.com/jatkeshave/jira-codemode-mcp",
+  "repository": {
+    "url": "https://github.com/jatkeshave/jira-codemode-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "jira-codemode-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "JIRA_BASE_URL",
+          "description": "Jira Cloud site URL (e.g., https://your-domain.atlassian.net). Required for Basic or PAT auth.",
+          "isRequired": false,
+          "format": "string",
+          "placeholder": "https://your-domain.atlassian.net"
+        },
+        {
+          "name": "JIRA_EMAIL",
+          "description": "Atlassian account email address for Basic authentication.",
+          "isRequired": false,
+          "format": "string",
+          "placeholder": "you@example.com"
+        },
+        {
+          "name": "JIRA_API_TOKEN",
+          "description": "Atlassian API token for Basic authentication.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "JIRA_CLOUD_ID",
+          "description": "Atlassian Cloud ID for OAuth 2.0 (3LO) authentication.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "JIRA_ACCESS_TOKEN",
+          "description": "OAuth 2.0 (3LO) Bearer access token.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "JIRA_PAT",
+          "description": "Bearer Personal Access Token (PAT) for Jira authentication.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "JIRA_SPECS",
+          "description": "Comma-separated Jira OpenAPI specs to expose: platform, agile, jsm.",
+          "isRequired": false,
+          "default": "platform,agile,jsm",
+          "format": "string"
+        },
+        {
+          "name": "JIRA_READ_ONLY",
+          "description": "Block mutating Jira requests when true while allowing read-only JQL POST endpoints.",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        }
+      ]
+    }
+  ]
+}

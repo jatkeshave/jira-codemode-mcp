@@ -1,0 +1,57 @@
+# Smithery configuration file: https://smithery.ai/docs/build/project-config
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      jiraBaseUrl:
+        type: string
+        title: Jira Base URL
+        description: Jira Cloud site URL (e.g., https://your-domain.atlassian.net).
+      jiraEmail:
+        type: string
+        title: Jira Email
+        description: Atlassian account email address for Basic authentication.
+      jiraApiToken:
+        type: string
+        title: Jira API Token
+        description: Atlassian API token for Basic authentication.
+      jiraCloudId:
+        type: string
+        title: Atlassian Cloud ID
+        description: Atlassian Cloud ID for OAuth 2.0 (3LO) authentication.
+      jiraAccessToken:
+        type: string
+        title: OAuth Access Token
+        description: OAuth 2.0 (3LO) Bearer access token.
+      jiraPat:
+        type: string
+        title: Jira Personal Access Token
+        description: Bearer Personal Access Token (PAT) for Jira authentication.
+      jiraSpecs:
+        type: string
+        title: Jira Specs
+        default: platform,agile,jsm
+        description: Comma-separated Jira OpenAPI specs to expose (platform, agile, jsm).
+      jiraReadOnly:
+        type: boolean
+        title: Read-Only Mode
+        default: false
+        description: Block mutating Jira requests while allowing safe read-only JQL POST endpoints.
+  commandFunction: |-
+    (config) => {
+      const env = {};
+      if (config.jiraBaseUrl) env.JIRA_BASE_URL = config.jiraBaseUrl;
+      if (config.jiraEmail) env.JIRA_EMAIL = config.jiraEmail;
+      if (config.jiraApiToken) env.JIRA_API_TOKEN = config.jiraApiToken;
+      if (config.jiraCloudId) env.JIRA_CLOUD_ID = config.jiraCloudId;
+      if (config.jiraAccessToken) env.JIRA_ACCESS_TOKEN = config.jiraAccessToken;
+      if (config.jiraPat) env.JIRA_PAT = config.jiraPat;
+      if (config.jiraSpecs) env.JIRA_SPECS = config.jiraSpecs;
+      if (config.jiraReadOnly !== undefined) env.JIRA_READ_ONLY = String(config.jiraReadOnly);
+      return {
+        command: "npx",
+        args: ["-y", "jira-codemode-mcp"],
+        env,
+      };
+    }
