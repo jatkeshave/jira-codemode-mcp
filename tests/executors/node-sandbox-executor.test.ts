@@ -403,4 +403,84 @@ describe("NodeSandboxExecutor", () => {
     expect(() => new NodeSandboxExecutor({ timeoutMs: 0 })).toThrow(RangeError);
     expect(() => new NodeSandboxExecutor({ maxMemoryMb: 8 })).toThrow(RangeError);
   });
+
+  it("keeps errors in VM realm for invalid btoa/atob inputs and tampered builtins", async () => {
+    const executor = new NodeSandboxExecutor();
+
+    const base64Result = await executor.execute(
+      `
+      async () => {
+        const encoded = btoa("hello:world");
+        const decoded = atob(" " + encoded + "\\n");
+
+        let btoaLeak = "none";
+        try {
+          btoa("\\u0100");
+        } catch (err) {
+          btoaLeak = err.constructor.constructor("return typeof process")();
+        }
+
+        let atobLeak = "none";
+        try {
+          atob("!!!");
+        } catch (err) {
+          atobLeak = err.constructor.constructor("return typeof process")();
+        }
+
+        return { encoded, decoded, btoaLeak, atobLeak };
+      }
+      `,
+      [],
+    );
+
+    expect(base64Result.error).toBeUndefined();
+    expect(base64Result.result).toEqual({
+      encoded: "aGVsbG86d29ybGQ=",
+      decoded: "hello:world",
+      btoaLeak: "undefined",
+      atobLeak: "undefined",
+    });
+
+    const tamperedResult = await executor.execute(
+      `
+      async () => {
+        let logLeak = "none";
+        let thenLeak = "none";
+        const origThen = Promise.prototype.then;
+        Array.prototype.join = () => Object.create(null);
+        Array.prototype.map = () => {
+          throw new Error("tampered map");
+        };
+        Function.prototype.call = () => {
+          throw new Error("tampered call");
+        };
+        JSON.stringify = () => {
+          throw new Error("tampered stringify");
+        };
+        Promise.prototype.then = function (onFulfilled, onRejected) {
+          if (typeof onFulfilled === "function") {
+            thenLeak = onFulfilled.constructor.constructor("return typeof process")();
+          }
+          return origThen.call(this, onFulfilled, onRejected);
+        };
+        try {
+          console.log("hi", { ok: true });
+        } catch (err) {
+          logLeak = err.constructor.constructor("return typeof process")();
+        }
+        const pinged = await codemode.ping({ value: 7 });
+        return { logLeak, thenLeak, pinged };
+      }
+      `,
+      { ping: async (payload: unknown) => payload },
+    );
+
+    expect(tamperedResult.error).toBeUndefined();
+    expect(tamperedResult.result).toEqual({
+      logLeak: "none",
+      thenLeak: "none",
+      pinged: { value: 7 },
+    });
+    expect(tamperedResult.logs).toEqual(['hi {"ok":true}']);
+  });
 });
