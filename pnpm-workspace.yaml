@@ -11,6 +11,7 @@ allowBuilds:
 
 catalog:
   "@biomejs/biome": ^2.6.11
+  "@cfworker/json-schema": ^4.1.1
   "@cloudflare/codemode": ^0.5.7
   "@cloudflare/workers-types": ^5.20261208.1
   "@commitlint/cli": ^21.3.0

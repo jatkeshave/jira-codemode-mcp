@@ -53,7 +53,7 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -64,6 +64,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@cfworker/json-schema": "catalog:",
     "@cloudflare/codemode": "catalog:",
     "@modelcontextprotocol/sdk": "catalog:",
     "zod": "catalog:"
