@@ -1,0 +1,48 @@
+{
+  "updatedAt": "2026-12-12T18:36:49.682Z",
+  "totalEndpoints": 811,
+  "specs": {
+    "platform": {
+      "id": "platform",
+      "file": "jira-platform-v3.min.json",
+      "sourceUrl": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json",
+      "schemaPrefix": "",
+      "tagPrefix": "[Platform]",
+      "openapi": "3.0.1",
+      "version": "1001.0.0-SNAPSHOT-3a6bfb9ad46b0eafc8a6203b2f1951b8dc56e9f1",
+      "paths": 434,
+      "endpoints": 631,
+      "schemas": 1038,
+      "bytes": 2139445,
+      "sha256": "59fda7879bba1ced849a56efd72dbd1596c4ab91681dacde2a362a6792329c22"
+    },
+    "agile": {
+      "id": "agile",
+      "file": "jira-agile-v3.min.json",
+      "sourceUrl": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json",
+      "schemaPrefix": "Agile_",
+      "tagPrefix": "[Agile]",
+      "openapi": "3.0.1",
+      "version": "1001.0.0",
+      "paths": 78,
+      "endpoints": 105,
+      "schemas": 66,
+      "bytes": 615756,
+      "sha256": "40d0dc97e522c88a4bccfd4ad49bf371d4f3f728cb357d1a54f7cf47cb818054"
+    },
+    "jsm": {
+      "id": "jsm",
+      "file": "jira-jsm-v3.min.json",
+      "sourceUrl": "https://developer.atlassian.com/cloud/jira/service-desk/swagger.v3.json",
+      "schemaPrefix": "Jsm_",
+      "tagPrefix": "[JSM]",
+      "openapi": "3.0.1",
+      "version": "1001.0.0-SNAPSHOT-3a6bfb9ad46b0eafc8a6203b2f1951b8dc56e9f1",
+      "paths": 50,
+      "endpoints": 75,
+      "schemas": 117,
+      "bytes": 319662,
+      "sha256": "b92987be9fb017df662f8677c38318f293a7ec81ee1ca8ddc4e0706ef73543eb"
+    }
+  }
+}
