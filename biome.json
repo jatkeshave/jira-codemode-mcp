@@ -6,7 +6,17 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!specs", "!dist", "!node_modules", "!coverage", "!.agents"]
+    "includes": [
+      "**",
+      "!specs",
+      "!dist",
+      "!node_modules",
+      "!coverage",
+      "!.agents",
+      "!scripts/adf/schema",
+      "!skills/**/scripts/*.mjs",
+      "!skills/**/SKILL.md"
+    ]
   },
   "formatter": {
     "enabled": true,

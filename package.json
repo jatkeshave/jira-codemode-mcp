@@ -48,6 +48,7 @@
   ],
   "scripts": {
     "build": "vite build",
+    "build:skill": "vite build --config vite.skill.config.ts",
     "dev": "tsx src/cli.ts",
     "doctor": "tsx src/cli.ts --doctor",
     "lint": "biome check .",
@@ -58,6 +59,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "sync:spec": "tsx scripts/sync-spec.ts",
+    "sync:adf": "tsx scripts/sync-adf.ts && pnpm run build:skill",
     "test:pack": "tsx scripts/smoke-pack.ts",
     "validate:mcp": "tsx scripts/mcp-registry.ts validate",
     "login:mcp": "tsx scripts/mcp-registry.ts login",

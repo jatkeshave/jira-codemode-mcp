@@ -24,6 +24,7 @@
     "scripts/**/*.ts",
     "tests/**/*.ts",
     "vite.config.ts",
+    "vite.skill.config.ts",
     "vitest.config.ts"
   ],
   "exclude": ["node_modules", "dist", "coverage", "src/worker.ts"]

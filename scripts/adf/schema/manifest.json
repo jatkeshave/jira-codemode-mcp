@@ -1,0 +1,13 @@
+{
+  "adfFormatVersion": 1,
+  "schemaStage": "full",
+  "packageName": "@atlaskit/adf-schema",
+  "packageVersion": "57.7.85",
+  "sourceUrl": "https://registry.npmjs.org/@atlaskit/adf-schema/latest",
+  "officialSchemaShortcut": "http://go.atlassian.com/adf-json-schema",
+  "tarballUrl": "https://registry.npmjs.org/@atlaskit/adf-schema/-/adf-schema-57.7.85.tgz",
+  "tarballIntegrity": "sha512-FIFDdm1RZ0ANAn62iRO1xmpTDrVcjbQfpbBFSuUaoqyy9551X9ehTNowUV+UZVInSmXKZ5saOnGdQMAYVu6hNg==",
+  "bytes": 36814,
+  "sha256": "ebec568f163a5ff05261b115b24b11d24767d8276e0965dae5f782619f1cf6a7",
+  "updatedAt": "2026-12-12T20:52:56.982Z"
+}
