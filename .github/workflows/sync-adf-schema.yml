@@ -1,0 +1,58 @@
+name: Sync ADF v1 JSON Schema
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-adf-schema
+  cancel-in-progress: true
+
+jobs:
+  sync-adf:
+    name: Refresh Atlassian Document Format v1 Schema
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync ADF v1 schema and rebuild skill CLI
+        run: pnpm run sync:adf
+
+      - name: Verify lint, typecheck, and tests
+        run: pnpm run lint && pnpm run typecheck && pnpm test
+
+      - name: Create Pull Request if schema or skill CLI changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "chore(skill): sync Atlassian Document Format v1 JSON schema"
+          title: "chore(skill): sync Atlassian Document Format v1 JSON schema"
+          body: |
+            Automated weekly refresh of the official Atlassian Document Format (ADF) v1 JSON Schema from `@atlaskit/adf-schema` (`scripts/adf/schema/adf-v1-full.min.json`, `scripts/adf/schema/manifest.json`) and bundled `skills/jira-codemode-adf/scripts/adf-cli.mjs`.
+
+            All lint, typecheck, and test checks passed after syncing.
+          branch: chore/sync-adf-schema
+          delete-branch: true
+          labels: |
+            dependencies
+            skills
