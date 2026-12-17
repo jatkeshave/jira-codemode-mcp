@@ -126,10 +126,76 @@ async () => {
 
 ## 4. Creating an Issue or Comment with ADF v1
 
-Jira Cloud Platform v3 requires **Atlassian Document Format (ADF v1)** for `description` and `comment.body`:
+Jira Cloud Platform v3 requires **Atlassian Document Format (`"version": 1`)** objects for `description` and `comment.body`, whereas Jira Service Management (JSM) comments on `/rest/servicedeskapi/request/{issueIdOrKey}/comment` require a **plain string** (`body: string`). See [Atlassian Document Format Skill](Atlassian-Document-Format-Skill) for node/mark rules, pre-flight validation with `adf-cli.mjs`, and common `400 INVALID_INPUT` traps.
+
+### Platform v3 Multi-Block Issue Description + Comment (ADF v1)
 
 ```javascript
 async () => {
+  const description = {
+    type: "doc",
+    version: 1,
+    content: [
+      {
+        type: "heading",
+        attrs: { level: 2 },
+        content: [{ type: "text", text: "Webhook Delivery Timeout" }],
+      },
+      {
+        type: "panel",
+        attrs: { panelType: "warning" },
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: "Impact: ", marks: [{ type: "strong" }] },
+              {
+                type: "text",
+                text: "Intermittent 504 responses on outbound queue workers.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        type: "bulletList",
+        content: [
+          {
+            type: "listItem",
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  { type: "text", text: "Inspect retry queue " },
+                  { type: "text", text: "webhook.events", marks: [{ type: "code" }] },
+                ],
+              },
+            ],
+          },
+          {
+            type: "listItem",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "Verify backoff ceiling does not exceed 30s" }],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        type: "codeBlock",
+        attrs: { language: "json" },
+        content: [
+          {
+            type: "text",
+            text: '{\n  "maxRetries": 3,\n  "timeoutMs": 5000\n}',
+          },
+        ],
+      },
+    ],
+  };
+
   const created = await codemode.request({
     method: "POST",
     path: "/rest/api/3/issue",
@@ -138,21 +204,29 @@ async () => {
         project: { key: "PROJ" },
         issuetype: { name: "Task" },
         summary: "Investigate intermittent webhook timeout",
-        description: {
-          type: "doc",
-          version: 1,
-          content: [
-            {
-              type: "paragraph",
-              content: [
-                {
-                  type: "text",
-                  text: "Review retry logs and verify queue backoff thresholds.",
-                },
-              ],
-            },
-          ],
-        },
+        description,
+      },
+    },
+  });
+
+  await codemode.request({
+    method: "POST",
+    path: `/rest/api/3/issue/${created.key}/comment`,
+    body: {
+      body: {
+        type: "doc",
+        version: 1,
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "Initial diagnostics attached; monitoring next retry window.",
+              },
+            ],
+          },
+        ],
       },
     },
   });
@@ -160,6 +234,26 @@ async () => {
   return { key: created.key, id: created.id };
 };
 ```
+
+### Platform v3 ADF vs. JSM Plain-String Comments
+
+Do **not** send an ADF `{ type: "doc", version: 1, ... }` object to JSM customer request comments:
+
+```javascript
+async () => {
+  // JSM requires a plain string `body`, NOT an ADF JSON document
+  return await codemode.request({
+    method: "POST",
+    path: "/rest/servicedeskapi/request/SD-42/comment",
+    body: {
+      body: "Investigating webhook timeouts; updates will follow shortly.",
+      public: true,
+    },
+  });
+};
+```
+
+> **Tip:** When updating an existing issue `description` via `PUT /rest/api/3/issue/{issueIdOrKey}`, read the current `description` with `GET /rest/api/3/issue/{issueIdOrKey}?fields=description` first and append to `description.content` so existing blocks are preserved.
 
 ---
 

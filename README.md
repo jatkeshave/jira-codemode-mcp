@@ -258,6 +258,49 @@ claude mcp add jira \
 
 ---
 
+## Companion Agent Skill (`jira-codemode-adf`)
+
+Atlassian's official Platform v3 OpenAPI 3.0 specification leaves rich-text fields such as `Comment.body` (`{ "description": "The comment text in Atlassian Document Format..." }`) and `IssueUpdateDetails.fields` (`{ "type": "object", "additionalProperties": {} }`) untyped. Embedding the full Draft-04 Atlassian Document Format (ADF) JSON Schema directly inside MCP tool definitions would bloat upfront context and defeat Code Mode's **~1,000-token** footprint.
+
+[`jira-codemode-adf`](./skills/jira-codemode-adf/SKILL.md) solves this with **progressive, on-demand disclosure**: agents load ADF `version: 1` node/mark rules, Platform v3 vs. JSM plain-string comment distinctions, and common `400 INVALID_INPUT` guardrails only when authoring or converting Jira rich text.
+
+### Install the Skill
+
+Install into the current workspace or globally (`-g`) with `npx` or `pnx` (`pnpm` v12):
+
+```bash
+# Project-scoped install (auto-discovers skills/jira-codemode-adf)
+npx skills add jatkeshave/jira-codemode-mcp
+pnx skills add jatkeshave/jira-codemode-mcp
+
+# Target only the ADF skill or install globally (-g)
+npx skills add jatkeshave/jira-codemode-mcp@jira-codemode-adf
+npx skills add jatkeshave/jira-codemode-mcp -g
+pnx skills add jatkeshave/jira-codemode-mcp@jira-codemode-adf -g
+```
+
+- **In-Repo Discovery**: Cloning this repository activates `.agents/skills.json` (`{"entries":[{"path":"skills"}]}`) automatically in compatible agents.
+- **Manual Client Installation**: If your MCP client does not use the `skills` CLI, copy [`skills/jira-codemode-adf/`](./skills/jira-codemode-adf) into your project or global skills folder (for example `.agents/skills/jira-codemode-adf`, `.claude/skills/jira-codemode-adf`, `~/.agents/skills/jira-codemode-adf`, or `~/.gemini/antigravity/skills/jira-codemode-adf`).
+
+### Standalone ADF Validator & Exporter (`adf-cli.mjs`)
+
+The skill bundles a self-contained Vite 8 CLI (`node <skill-dir>/scripts/adf-cli.mjs`) with zero external runtime dependencies—run it directly from any working directory to validate ADF `version: 1` payloads against the synced `@atlaskit/adf-schema` `full` JSON Schema (`http://go.atlassian.com/adf-json-schema`) or convert ADF to readable formats:
+
+```bash
+# Validate an ADF JSON file (or pipe via stdin; --json emits structured diagnostics)
+node <skill-dir>/scripts/adf-cli.mjs validate payload.json --json
+cat payload.json | node <skill-dir>/scripts/adf-cli.mjs
+
+# Export ADF JSON to plain text, GitHub-flavored Markdown, or XSS-safe HTML
+node <skill-dir>/scripts/adf-cli.mjs export issue-description.json --format markdown
+node <skill-dir>/scripts/adf-cli.mjs export issue-description.json --format text
+node <skill-dir>/scripts/adf-cli.mjs export issue-description.json --format html
+```
+
+See the [Atlassian Document Format Skill](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Atlassian-Document-Format-Skill) wiki page for endpoint mappings, schema sync details, and the top `400 INVALID_INPUT` traps.
+
+---
+
 ## Local Development Workflow
 
 This repository uses **Vite 8 (Rolldown + `vite-plugin-dts`)** and **`pnpm` v12** with centralized `catalog:` pins in [`pnpm-workspace.yaml`](./pnpm-workspace.yaml).
@@ -282,6 +325,8 @@ pnpm run lint          # Biome check
 pnpm run typecheck     # Strict TypeScript (tsc --noEmit)
 pnpm test              # Vitest unit + MCP InMemoryTransport integration suite
 pnpm run build         # Vite 8 Rolldown multi-entry build + dts + specs copy
+pnpm run build:skill   # Vite 8 Rolldown build for standalone skill adf-cli.mjs
+pnpm run sync:adf      # Sync @atlaskit/adf-schema v1 full schema (-- --force) & build:skill
 pnpm run test:pack     # Pack .tgz, assert no .env inside, smoke-test npx & pnx
 pnpm run validate:mcp  # Validate server.json against Official MCP Registry
 ```
@@ -339,6 +384,7 @@ See the [Cloudflare Workers Deployment wiki page](https://github.com/jatkeshave/
 Full guides live in [`wiki/`](./wiki) and mirror automatically to the [GitHub Wiki](https://github.com/jatkeshave/jira-codemode-mcp/wiki):
 
 - [Architecture and Code Mode](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Architecture-and-Code-Mode)
+- [Atlassian Document Format Skill](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Atlassian-Document-Format-Skill)
 - [Authentication Guide](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Authentication-Guide)
 - [Client Setup Guides](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Client-Setup-Guides)
 - [Cloudflare Workers Deployment](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Cloudflare-Workers-Deployment)

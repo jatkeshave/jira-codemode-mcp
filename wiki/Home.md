@@ -14,6 +14,7 @@ Total MCP tool schema overhead stays at **~1,000 tokens**.
 ## Quick Links
 
 - [Architecture and Code Mode](Architecture-and-Code-Mode) — Two-tool Code Mode loop, Vite 8 + `pnpm` v12 workspace stack, and OAS3 spec namespacing
+- [Atlassian Document Format Skill](Atlassian-Document-Format-Skill) — Companion `jira-codemode-adf` skill, standalone `adf-cli.mjs` validator/exporter, OAS3 omissions, and ADF v1 traps
 - [Authentication Guide](Authentication-Guide) — Basic Auth, OAuth 2.0 (3LO), Bearer PAT, `.env` safety, and `--doctor`
 - [Client Setup Guides](Client-Setup-Guides) — `npx` and `pnx` configs for Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, and Antigravity
 - [Cloudflare Workers Deployment](Cloudflare-Workers-Deployment) — `DynamicWorkerExecutor`, `wrangler.jsonc`, `.dev.vars`, and remote `/mcp` Streamable HTTP

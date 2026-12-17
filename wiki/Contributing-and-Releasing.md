@@ -20,11 +20,13 @@ pnpm run lint          # Biome lint + format check
 pnpm run typecheck     # Strict TypeScript check
 pnpm test              # Vitest unit + MCP integration suite
 pnpm run build         # Vite 8 multi-entry build + .d.ts + specs copy
+pnpm run build:skill   # Vite 8 Rolldown build for skills/jira-codemode-adf/scripts/adf-cli.mjs
+pnpm run sync:adf      # Sync @atlaskit/adf-schema v1 full schema (-- --force) & rebuild skill
 pnpm run test:pack     # Tarball check (no .env) + npx/pnx smoke test
 pnpm run validate:mcp  # Official MCP Registry server.json validation
 ```
 
-If you edit `AGENTS.md` or rule/skill files, keep them compliant with Strict ASD-STE100 and check with `ste-lint.py`.
+Workspace companion skills live under `skills/` (discovered via `.agents/skills.json`). When editing `AGENTS.md`, rule files, or `skills/**/*.md`, keep all prose compliant with Strict ASD-STE100 and check every file with `ste-lint.py` (enforced by `ci.yml` on `AGENTS.md` and `skills/**/*.md`).
 
 ## Git Hooks & Conventional Commits
 
@@ -36,15 +38,16 @@ Husky v9 enforces:
 
 ## Automated CI/CD Workflows
 
-Five GitHub Actions workflows keep releases, specs, wiki pages, and security automated:
+Six GitHub Actions workflows keep releases, specs, ADF schemas, wiki pages, and security automated:
 
-| Workflow             | Trigger                                        | Purpose                                                                                                                                                                    |
-| -------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`             | Push / PR to `main`                            | Checks `AGENTS.md`, runs full quality gate, and runs `test:pack` across Ubuntu, macOS, and Windows                                                                         |
-| `release.yml`        | Push to `main`                                 | Runs Release Please (`package.json` + `server.json`), publishes to npm via OIDC `--provenance`, and publishes `server.json` to the Official MCP Registry via `github-oidc` |
-| `sync-wiki.yml`      | Changes to `wiki/**` or `scripts/push-wiki.ts` | Mirrors `wiki/*.md` to `jatkeshave/jira-codemode-mcp.wiki.git` via `pnpm run wiki:push`                                                                                    |
-| `sync-jira-spec.yml` | Weekly (Monday 06:00 UTC) & manual dispatch    | Runs `pnpm run sync:spec`, validates tests/build, and opens a PR if Atlassian OAS3 specs changed                                                                           |
-| `security.yml`       | Push / PR / Weekly                             | Runs CodeQL (`javascript-typescript`), `pnpm audit --audit-level=high`, and secret-tracking checks                                                                         |
+| Workflow              | Trigger                                        | Purpose                                                                                                                                                                     |
+| --------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`              | Push / PR to `main`                            | Checks `AGENTS.md` and `skills/**/*.md` (Strict ASD-STE100), runs full quality gate, and runs `test:pack` across Ubuntu, macOS, and Windows                                 |
+| `release.yml`         | Push to `main`                                 | Runs Release Please (`package.json` + `server.json`), publishes to npm via OIDC `--provenance`, and publishes `server.json` to the Official MCP Registry via `github-oidc`  |
+| `sync-wiki.yml`       | Changes to `wiki/**` or `scripts/push-wiki.ts` | Mirrors `wiki/*.md` to `jatkeshave/jira-codemode-mcp.wiki.git` via `pnpm run wiki:push`                                                                                     |
+| `sync-jira-spec.yml`  | Weekly (Monday 06:00 UTC) & manual dispatch    | Runs `pnpm run sync:spec`, validates tests/build, and opens a PR if Atlassian OAS3 specs changed                                                                            |
+| `sync-adf-schema.yml` | Weekly (Monday 07:00 UTC) & manual dispatch    | Runs `pnpm run sync:adf` (content-hash gated so patch bumps without schema changes open zero PRs), runs lint/typecheck/test, and opens a PR if ADF v1 `full` schema changed |
+| `security.yml`        | Push / PR / Weekly                             | Runs CodeQL (`javascript-typescript`), `pnpm audit --audit-level=high`, and secret-tracking checks                                                                          |
 
 ## Pushing the GitHub Wiki Manually
 

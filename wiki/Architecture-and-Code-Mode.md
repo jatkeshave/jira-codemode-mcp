@@ -31,6 +31,15 @@ Instead of serializing 811 JSON tool schemas into the system prompt (~300,000+ t
 
 `@cloudflare/codemode/mcp` caps serialized tool responses at 24,000 characters (~6,000 tokens) using structural truncation, encouraging scripts to filter and project fields inside the sandbox.
 
+### Progressive Companion Skill for Untyped OAS3 Fields
+
+Atlassian's Platform v3 OpenAPI 3.0 spec omits JSON Schemas for rich-text ADF payloads:
+
+- `Comment.body` and `Worklog.comment` contain only prose descriptions pointing to Atlassian's ADF documentation, with no schema properties.
+- `IssueUpdateDetails.fields` and `IssueBean.fields` are open `{ type: "object", additionalProperties: {} }` containers, so `description`, `environment`, and rich-text custom fields carry no structural rules inside `await codemode.spec()`.
+
+Embedding the entire Draft-04 `@atlaskit/adf-schema` (`full` stage, 84 definitions) directly into `search`/`execute` tool definitions or the compacted spec would add massive upfront schema weight and weaken the ~1,000-token Code Mode footprint. Instead, the companion skill [`jira-codemode-adf`](Atlassian-Document-Format-Skill) (`skills/jira-codemode-adf/SKILL.md`, indexed by `.agents/skills.json`) applies **progressive disclosure**: agents load ADF `version: 1` node/mark contracts, Platform v3 vs. JSM plain-string comment rules, and the standalone `node <skill-dir>/scripts/adf-cli.mjs` validator/exporter only when a task writes or converts Jira rich text.
+
 ## Multi-Spec OAS3 Compaction & Namespacing
 
 `scripts/sync-spec.ts` downloads Atlassian's three official OpenAPI 3.0 specifications, compacts them via `compactAndNamespaceSpec`, and writes them to `specs/` (bundled into `dist/specs/` during `vite build`):

@@ -211,6 +211,33 @@ Config file: `~/.gemini/antigravity/mcp_config.json`.
 
 ---
 
+## Recommended Companion Skill (`jira-codemode-adf`)
+
+Jira Cloud Platform v3 OAS3 specifications omit JSON Schemas for `Comment.body` and issue `description` fields. Pair your MCP client configuration with the progressive [`jira-codemode-adf`](Atlassian-Document-Format-Skill) skill so your agent generates valid ADF `version: 1` documents without bloating the MCP tool context (~1,000 tokens).
+
+### Install via `npx` or `pnx`
+
+```bash
+# Install for the current project
+npx skills add jatkeshave/jira-codemode-mcp
+pnx skills add jatkeshave/jira-codemode-mcp
+
+# Install only jira-codemode-adf, or install globally (-g) for all projects
+npx skills add jatkeshave/jira-codemode-mcp@jira-codemode-adf
+npx skills add jatkeshave/jira-codemode-mcp@jira-codemode-adf -g
+pnx skills add jatkeshave/jira-codemode-mcp@jira-codemode-adf -g
+```
+
+### Workspace Discovery & Manual Client Setup
+
+- **Repo clones**: `.agents/skills.json` (`{"entries":[{"path":"skills"}]}`) exposes `skills/jira-codemode-adf/SKILL.md` automatically.
+- **Manual setup**: For clients that do not use the `skills` CLI, copy `skills/jira-codemode-adf/` into your client's project or global skills directory (e.g., `.agents/skills/jira-codemode-adf`, `.claude/skills/jira-codemode-adf`, `~/.agents/skills/jira-codemode-adf`, or `~/.gemini/antigravity/skills/jira-codemode-adf`).
+- **Pre-flight CLI**: Run `node <skill-dir>/scripts/adf-cli.mjs validate [file.json] [--json]` (reads `stdin` if omitted) or `node <skill-dir>/scripts/adf-cli.mjs export [file.json] --format <text|markdown|html>` from any directory with zero extra dependencies.
+
+See the [Atlassian Document Format Skill](Atlassian-Document-Format-Skill) guide for full schema, endpoint, and trap details.
+
+---
+
 ## Local Streamable HTTP Mode
 
 If a client prefers HTTP over `stdio`, launch `jira-codemode-mcp` as a local HTTP server bound to `127.0.0.1`:
