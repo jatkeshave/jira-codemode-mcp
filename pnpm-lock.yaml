@@ -14,7 +14,7 @@ catalogs:
       version: 4.1.8
     '@cloudflare/codemode':
       specifier: ^0.5.7
-      version: 0.5.7
+      version: 0.5.9
     '@cloudflare/workers-types':
       specifier: ^5.20261208.1
       version: 5.20261209.1
@@ -70,7 +70,7 @@ importers:
         version: 4.1.8
       '@cloudflare/codemode':
         specifier: 'catalog:'
-        version: 0.5.7(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(zod@4.6.7)
+        version: 0.5.9(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(zod@4.6.7)
       '@modelcontextprotocol/sdk':
         specifier: 'catalog:'
         version: 1.32.2(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7)
@@ -220,8 +220,8 @@ packages:
   '@cfworker/json-schema@4.1.8':
     resolution: {integrity: sha512-VwbbNDbsYFimYnp9xSdm37HwWj8EAomlWWdPB37wzxUF6CREMB5jXvJB2+/EwLiOVmbyotefzWekLWCwVhMM8Q==}
 
-  '@cloudflare/codemode@0.5.7':
-    resolution: {integrity: sha512-wRjpLP0f7AmHmBf62+KpfN3E2kRr9UV+xEw0qj6qbXbe9S/mRBAkkzlpYHsDT0zma21EfFVnWbLH2EBwMjse7g==}
+  '@cloudflare/codemode@0.5.9':
+    resolution: {integrity: sha512-ijUxaRQnvgpXMbLkWT5G1vABnmRUKNoIlYU6ujAz/ngLZ2pGyN3BRx4j/q9s94TwDVIp/5zBZmF4h9ZYmfS7zw==}
     peerDependencies:
       '@modelcontextprotocol/sdk': ^1.25.0
       '@tanstack/ai': '>=0.8.0 <2.0.0'
@@ -2141,7 +2141,7 @@ snapshots:
 
   '@cfworker/json-schema@4.1.8': {}
 
-  '@cloudflare/codemode@0.5.7(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(zod@4.6.7)':
+  '@cloudflare/codemode@0.5.9(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@types/json-schema': 7.0.15
       acorn: 8.19.2
