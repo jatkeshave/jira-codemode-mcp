@@ -15,7 +15,8 @@
       "!.agents",
       "!scripts/adf/schema",
       "!skills/**/scripts/*.mjs",
-      "!skills/**/SKILL.md"
+      "!skills/**/SKILL.md",
+      "!CHANGELOG.md"
     ]
   },
   "formatter": {
