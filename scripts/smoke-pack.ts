@@ -1,10 +1,11 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { CLI_BIN_NAME, PACKAGE_NAME } from "../src/identity.js";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -45,19 +46,19 @@ function resolveRunners(tarballPath: string): RunnerCommand[] {
     ? {
         label: "pnx",
         command: process.platform === "win32" ? "pnx.cmd" : "pnx",
-        baseArgs: [`--package=${tarballPath}`, "jira-codemode-mcp"],
+        baseArgs: [`--package=${tarballPath}`, CLI_BIN_NAME],
       }
     : {
         label: "pnpm dlx",
         command: getPnpmCommand(),
-        baseArgs: ["dlx", `--package=${tarballPath}`, "jira-codemode-mcp"],
+        baseArgs: ["dlx", `--package=${tarballPath}`, CLI_BIN_NAME],
       };
 
   return [
     {
       label: "npx",
       command: getNpxCommand(),
-      baseArgs: ["--yes", `--package=${tarballPath}`, "jira-codemode-mcp"],
+      baseArgs: ["--yes", `--package=${tarballPath}`, CLI_BIN_NAME],
     },
     pnxCmd,
   ];
@@ -92,7 +93,90 @@ function buildAndPackTarball(packDir: string): string {
   return resolve(REPO_ROOT, tgzLine);
 }
 
-function verifyTarballContents(tarballPath: string): void {
+interface PackedPackageManifest {
+  name?: unknown;
+  version?: unknown;
+  mcpName?: unknown;
+  publishConfig?: { access?: unknown } | null;
+  bin?: unknown;
+}
+
+interface PackedServerManifest {
+  name?: unknown;
+  version?: unknown;
+  packages?: Array<{ identifier?: unknown; version?: unknown } | null | undefined>;
+}
+
+function assertPackedManifestParity(
+  packedPkg: PackedPackageManifest,
+  packedServer: PackedServerManifest,
+): { name: string; version: string } {
+  if (typeof packedPkg.name !== "string" || packedPkg.name !== PACKAGE_NAME) {
+    throw new Error(
+      `Packed package.json#name mismatch: expected "${PACKAGE_NAME}", got ${JSON.stringify(packedPkg.name)}`,
+    );
+  }
+  if (typeof packedPkg.version !== "string" || packedPkg.version.length === 0) {
+    throw new Error(
+      `Packed package.json#version must be a non-empty string, got ${JSON.stringify(packedPkg.version)}`,
+    );
+  }
+  if (typeof packedPkg.mcpName !== "string" || packedPkg.mcpName.length === 0) {
+    throw new Error(
+      `Packed package.json#mcpName must be a non-empty string, got ${JSON.stringify(packedPkg.mcpName)}`,
+    );
+  }
+  if (packedPkg.publishConfig?.access !== "public") {
+    throw new Error(
+      `Packed package.json#publishConfig.access must be "public", got ${JSON.stringify(packedPkg.publishConfig?.access)}`,
+    );
+  }
+
+  const unscopedSuffix = packedPkg.name.includes("/")
+    ? packedPkg.name.slice(packedPkg.name.indexOf("/") + 1)
+    : packedPkg.name;
+  if (unscopedSuffix !== CLI_BIN_NAME) {
+    throw new Error(
+      `Unscoped suffix "${unscopedSuffix}" does not match CLI_BIN_NAME "${CLI_BIN_NAME}"`,
+    );
+  }
+
+  if (packedPkg.bin === null || typeof packedPkg.bin !== "object" || Array.isArray(packedPkg.bin)) {
+    throw new Error(
+      `Packed package.json#bin must be a plain object, got ${JSON.stringify(packedPkg.bin)}`,
+    );
+  }
+  const binRecord = packedPkg.bin as Record<string, unknown>;
+  if (!Object.hasOwn(binRecord, unscopedSuffix) || binRecord[unscopedSuffix] !== "./dist/cli.js") {
+    throw new Error(
+      `Packed package.json#bin["${unscopedSuffix}"] must equal "./dist/cli.js", got ${JSON.stringify(binRecord[unscopedSuffix])}`,
+    );
+  }
+
+  const serverPkg = packedServer.packages?.[0];
+  if (!serverPkg || typeof serverPkg !== "object") {
+    throw new Error("Packed server.json#packages[0] must be a non-null object");
+  }
+  if (packedPkg.name !== serverPkg.identifier) {
+    throw new Error(
+      `Manifest mismatch: package.json#name ("${packedPkg.name}") !== server.json#packages[0].identifier (${JSON.stringify(serverPkg.identifier)})`,
+    );
+  }
+  if (packedPkg.mcpName !== packedServer.name) {
+    throw new Error(
+      `Manifest mismatch: package.json#mcpName ("${packedPkg.mcpName}") !== server.json#name (${JSON.stringify(packedServer.name)})`,
+    );
+  }
+  if (packedPkg.version !== packedServer.version || packedPkg.version !== serverPkg.version) {
+    throw new Error(
+      `Version mismatch across manifests: package.json="${packedPkg.version}", server.json=${JSON.stringify(packedServer.version)}, packages[0]=${JSON.stringify(serverPkg.version)}`,
+    );
+  }
+
+  return { name: packedPkg.name, version: packedPkg.version };
+}
+
+function verifyTarballContents(tarballPath: string): { name: string; version: string } {
   const listRaw = execFileSync("tar", ["-ztf", tarballPath], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -123,7 +207,18 @@ function verifyTarballContents(tarballPath: string): void {
     throw new Error("Packed package.json still contains unexpanded catalog: references");
   }
 
-  console.error(`Tarball verified (${entries.length} entries, zero secret env files).`);
+  const packedServerRaw = execFileSync("tar", ["-xOzf", tarballPath, "package/server.json"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const packedPkg = JSON.parse(packedPkgRaw) as PackedPackageManifest;
+  const packedServer = JSON.parse(packedServerRaw) as PackedServerManifest;
+  const packed = assertPackedManifestParity(packedPkg, packedServer);
+
+  console.error(
+    `Tarball verified (${entries.length} entries, zero secret env files, ${packed.name}@${packed.version}).`,
+  );
+  return packed;
 }
 
 function createZeroJiraEnv(npmCacheDir: string): Record<string, string> {
@@ -169,6 +264,7 @@ async function assertMcpStdioRoundTrip(
   runner: RunnerCommand,
   cleanCwd: string,
   baseEnv: Record<string, string>,
+  expected: { name: string; version: string },
 ): Promise<void> {
   const transportErrors: string[] = [];
   const stderrChunks: string[] = [];
@@ -197,6 +293,13 @@ async function assertMcpStdioRoundTrip(
 
   try {
     await client.connect(transport);
+
+    const serverInfo = client.getServerVersion();
+    if (serverInfo?.name !== expected.name || serverInfo?.version !== expected.version) {
+      throw new Error(
+        `${runner.label} serverInfo mismatch: expected ${expected.name}@${expected.version}, got ${JSON.stringify(serverInfo)}`,
+      );
+    }
 
     const { tools } = await client.listTools();
     const toolNames = tools.map((tool) => tool.name);
@@ -264,9 +367,6 @@ async function assertMcpStdioRoundTrip(
 }
 
 async function main(): Promise<void> {
-  const pkgJson = JSON.parse(readFileSync(resolve(REPO_ROOT, "package.json"), "utf8")) as {
-    version: string;
-  };
   const tmpRoot = mkdtempSync(join(tmpdir(), "jira-mcp-smoke-pack-"));
   const packDir = join(tmpRoot, "pack");
   const cleanCwd = join(tmpRoot, "clean-cwd");
@@ -278,14 +378,14 @@ async function main(): Promise<void> {
 
   try {
     const tarballPath = buildAndPackTarball(packDir);
-    verifyTarballContents(tarballPath);
+    const packed = verifyTarballContents(tarballPath);
 
     const zeroEnv = createZeroJiraEnv(npmCacheDir);
     const runners = resolveRunners(tarballPath);
 
     for (const runner of runners) {
-      assertVersionCommand(runner, cleanCwd, pkgJson.version, zeroEnv);
-      await assertMcpStdioRoundTrip(runner, cleanCwd, zeroEnv);
+      assertVersionCommand(runner, cleanCwd, packed.version, zeroEnv);
+      await assertMcpStdioRoundTrip(runner, cleanCwd, zeroEnv, packed);
     }
 
     console.error("Packed tarball smoke verification passed for all runners.");

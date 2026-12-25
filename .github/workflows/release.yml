@@ -60,4 +60,15 @@ jobs:
 
       - name: Publish server.json to Official MCP Registry
         if: steps.release.outputs.release_created == 'true'
-        run: pnpm exec tsx scripts/mcp-registry.ts publish server.json
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if pnpm exec tsx scripts/mcp-registry.ts publish server.json; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 6 ]; then
+              echo "Official MCP Registry publish failed after $attempt attempts" >&2
+              exit 1
+            fi
+            echo "Attempt $attempt failed; waiting 15s for npm propagation before retry..." >&2
+            sleep 15
+          done

@@ -75,7 +75,7 @@ pnpm run doctor
 JIRA_BASE_URL="https://your-domain.atlassian.net" \
 JIRA_EMAIL="you@example.com" \
 JIRA_API_TOKEN="ATATT3x..." \
-npx -y jira-codemode-mcp --doctor
+npx -y @jatkeshave/jira-codemode-mcp --doctor
 ```
 
 `--doctor` reports your Jira display name, account email, resolved origin, read-only status, endpoint count per enabled spec, and ready-to-paste client snippets.

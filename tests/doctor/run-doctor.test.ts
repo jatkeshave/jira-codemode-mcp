@@ -52,6 +52,8 @@ describe("runDoctor", () => {
     const report = await runDoctor(createDoctorConfig(), fetchMock);
 
     expect(report.ok).toBe(true);
+    expect(report.packageName).toBe("@jatkeshave/jira-codemode-mcp");
+    expect(report.version).toBe("0.1.0");
     expect(report.authMode).toBe("basic");
     expect(report.origin).toBe("https://acme.atlassian.net");
     expect(report.readOnly).toBe(true);
@@ -67,6 +69,7 @@ describe("runDoctor", () => {
     expect(report.checks.jsm?.available).toBe(true);
 
     const formatted = formatDoctorReport(report);
+    expect(formatted).toContain("Package:     @jatkeshave/jira-codemode-mcp@0.1.0");
     expect(formatted).toContain("Ada Lovelace");
     expect(formatted).toContain("ada@acme.com");
     expect(formatted).toContain("read-only");
@@ -78,7 +81,7 @@ describe("runDoctor", () => {
       mcpServers: { jira: { command: string; args: string[]; env: Record<string, string> } };
     };
     expect(claudeNpx.mcpServers.jira.command).toBe("npx");
-    expect(claudeNpx.mcpServers.jira.args).toContain("jira-codemode-mcp");
+    expect(claudeNpx.mcpServers.jira.args).toContain("@jatkeshave/jira-codemode-mcp");
     expect(claudeNpx.mcpServers.jira.args).toContain("--read-only");
     expect(claudeNpx.mcpServers.jira.env.JIRA_API_TOKEN).not.toBe("super-secret-api-token");
 
@@ -89,7 +92,7 @@ describe("runDoctor", () => {
     };
     expect(vscodePnx.servers.jira.type).toBe("stdio");
     expect(vscodePnx.servers.jira.command).toBe("pnx");
-    expect(vscodePnx.servers.jira.args[0]).toBe("jira-codemode-mcp");
+    expect(vscodePnx.servers.jira.args[0]).toBe("@jatkeshave/jira-codemode-mcp");
 
     expect(() => JSON.parse(report.snippets.npx.cursor)).not.toThrow();
     expect(() => JSON.parse(report.snippets.npx.antigravity)).not.toThrow();

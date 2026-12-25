@@ -115,6 +115,8 @@ describe("runCli", () => {
 
     expect(helpExit).toBe(0);
     const helpText = outChunks.join("");
+    expect(helpText).toContain("@jatkeshave/jira-codemode-mcp");
+    expect(helpText).toContain("jira-codemode-mcp");
     expect(helpText).toContain("--transport");
     expect(helpText).toContain("--doctor");
     expect(helpText).toContain("--read-only");
@@ -209,7 +211,7 @@ describe("runCli", () => {
       expect(healthRes.status).toBe(200);
       expect(await healthRes.json()).toMatchObject({
         ok: true,
-        name: "jira-codemode-mcp",
+        name: "@jatkeshave/jira-codemode-mcp",
       });
 
       const client = new Client({ name: "http-test-client", version: "1.0.0" });

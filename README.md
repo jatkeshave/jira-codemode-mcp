@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/jatkeshave/jira-codemode-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/jatkeshave/jira-codemode-mcp/actions/workflows/ci.yml)
 [![Security](https://github.com/jatkeshave/jira-codemode-mcp/actions/workflows/security.yml/badge.svg)](https://github.com/jatkeshave/jira-codemode-mcp/actions/workflows/security.yml)
-[![npm version](https://img.shields.io/npm/v/jira-codemode-mcp)](https://www.npmjs.com/package/jira-codemode-mcp)
+[![npm version](https://img.shields.io/npm/v/%40jatkeshave%2Fjira-codemode-mcp)](https://www.npmjs.com/package/@jatkeshave/jira-codemode-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 **Complete Jira Cloud OpenAPI 3.0 MCP server (Platform v3 + Software Agile + Jira Service Management) powered by Cloudflare Code Mode (`@cloudflare/codemode`).**
@@ -42,10 +42,10 @@ Requires **Node.js `>=22.0.0`** (for Node.js `--permission` sandbox isolation an
 
 ```bash
 # Run with npx
-npx -y jira-codemode-mcp --help
+npx -y @jatkeshave/jira-codemode-mcp --help
 
 # Run with pnpm v12 pnx (or pnpm dlx)
-pnx jira-codemode-mcp --help
+pnx @jatkeshave/jira-codemode-mcp --help
 ```
 
 ### Verify Jira Connectivity (`--doctor`)
@@ -56,7 +56,7 @@ Run `--doctor` with your Jira credentials to test `GET /rest/api/3/myself`, insp
 JIRA_BASE_URL="https://your-domain.atlassian.net" \
 JIRA_EMAIL="you@example.com" \
 JIRA_API_TOKEN="your-atlassian-api-token" \
-npx -y jira-codemode-mcp --doctor
+npx -y @jatkeshave/jira-codemode-mcp --doctor
 ```
 
 With `pnx`:
@@ -65,7 +65,7 @@ With `pnx`:
 JIRA_BASE_URL="https://your-domain.atlassian.net" \
 JIRA_EMAIL="you@example.com" \
 JIRA_API_TOKEN="your-atlassian-api-token" \
-pnx jira-codemode-mcp --doctor
+pnx @jatkeshave/jira-codemode-mcp --doctor
 ```
 
 ---
@@ -114,7 +114,7 @@ All clients can launch `jira-codemode-mcp` via `npx` or `pnx`. Pass `--read-only
   "mcpServers": {
     "jira": {
       "command": "npx",
-      "args": ["-y", "jira-codemode-mcp"],
+      "args": ["-y", "@jatkeshave/jira-codemode-mcp"],
       "env": {
         "JIRA_BASE_URL": "https://your-domain.atlassian.net",
         "JIRA_EMAIL": "you@example.com",
@@ -134,7 +134,7 @@ Or using `pnx` (`pnpm` v12):
   "mcpServers": {
     "jira": {
       "command": "pnx",
-      "args": ["jira-codemode-mcp"],
+      "args": ["@jatkeshave/jira-codemode-mcp"],
       "env": {
         "JIRA_BASE_URL": "https://your-domain.atlassian.net",
         "JIRA_EMAIL": "you@example.com",
@@ -155,7 +155,7 @@ claude mcp add jira \
   -e JIRA_BASE_URL="https://your-domain.atlassian.net" \
   -e JIRA_EMAIL="you@example.com" \
   -e JIRA_API_TOKEN="your-atlassian-api-token" \
-  -- npx -y jira-codemode-mcp
+  -- npx -y @jatkeshave/jira-codemode-mcp
 ```
 
 With `pnx`:
@@ -165,7 +165,7 @@ claude mcp add jira \
   -e JIRA_BASE_URL="https://your-domain.atlassian.net" \
   -e JIRA_EMAIL="you@example.com" \
   -e JIRA_API_TOKEN="your-atlassian-api-token" \
-  -- pnx jira-codemode-mcp
+  -- pnx @jatkeshave/jira-codemode-mcp
 ```
 
 </details>
@@ -178,7 +178,7 @@ claude mcp add jira \
   "mcpServers": {
     "jira": {
       "command": "npx",
-      "args": ["-y", "jira-codemode-mcp", "--read-only"],
+      "args": ["-y", "@jatkeshave/jira-codemode-mcp", "--read-only"],
       "env": {
         "JIRA_BASE_URL": "https://your-domain.atlassian.net",
         "JIRA_EMAIL": "you@example.com",
@@ -200,7 +200,7 @@ claude mcp add jira \
     "jira": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "jira-codemode-mcp"],
+      "args": ["-y", "@jatkeshave/jira-codemode-mcp"],
       "env": {
         "JIRA_BASE_URL": "https://your-domain.atlassian.net",
         "JIRA_EMAIL": "you@example.com",
@@ -221,7 +221,7 @@ claude mcp add jira \
   "mcpServers": {
     "jira": {
       "command": "npx",
-      "args": ["-y", "jira-codemode-mcp"],
+      "args": ["-y", "@jatkeshave/jira-codemode-mcp"],
       "env": {
         "JIRA_BASE_URL": "https://your-domain.atlassian.net",
         "JIRA_EMAIL": "you@example.com",
@@ -242,7 +242,7 @@ claude mcp add jira \
   "mcpServers": {
     "jira": {
       "command": "npx",
-      "args": ["-y", "jira-codemode-mcp"],
+      "args": ["-y", "@jatkeshave/jira-codemode-mcp"],
       "env": {
         "JIRA_BASE_URL": "https://your-domain.atlassian.net",
         "JIRA_EMAIL": "you@example.com",

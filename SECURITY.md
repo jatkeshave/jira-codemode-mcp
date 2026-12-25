@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-Security updates are provided for the latest minor release line of `jira-codemode-mcp`.
+Security updates are provided for the latest minor release line of `@jatkeshave/jira-codemode-mcp`.
 
 | Version   | Supported |
 | --------- | --------- |
-| `0.1.x`   | Yes       |
-| `< 0.1.0` | No        |
+| `0.2.x`   | Yes       |
+| `< 0.2.0` | No        |
 
 ## Reporting a Vulnerability
 
@@ -27,7 +27,7 @@ We aim to acknowledge reports within 48 hours and provide a fix or mitigation ti
 
 ## Security Architecture
 
-`jira-codemode-mcp` enforces defense-in-depth between untrusted LLM-generated Code Mode scripts and your Jira Cloud credentials:
+`@jatkeshave/jira-codemode-mcp` enforces defense-in-depth between untrusted LLM-generated Code Mode scripts and your Jira Cloud credentials:
 
 1. **Zero-Secret Sandbox Isolation**:
    - Local CLI execution runs untrusted scripts in a child process under Node.js 22+ `--permission` (`env: {}`, restricted read-only FS scope, zero FS write/child-process/worker permissions, heap cap, and `SIGKILL` timeout) inside a fresh `vm.createContext` compartment with `fetch` and `WebSocket` deleted.

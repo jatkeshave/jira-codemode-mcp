@@ -8,6 +8,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { formatDoctorReport, runDoctor } from "./doctor/run-doctor.js";
 import { NodeSandboxExecutor } from "./executors/node-sandbox-executor.js";
+import { CLI_BIN_NAME, PACKAGE_NAME } from "./identity.js";
 import {
   type JiraConfig,
   type JiraSpecId,
@@ -203,10 +204,12 @@ export function parseCliArgs(argv: readonly string[]): CliOptions {
  */
 export function formatHelpText(): string {
   return [
-    "jira-codemode-mcp - Jira Cloud OAS3 MCP server powered by Cloudflare Code Mode",
+    `${PACKAGE_NAME} - Jira Cloud OAS3 MCP server powered by Cloudflare Code Mode`,
     "",
     "Usage:",
-    "  jira-codemode-mcp [options]",
+    `  npx -y ${PACKAGE_NAME} [options]`,
+    `  pnx ${PACKAGE_NAME} [options]`,
+    `  ${CLI_BIN_NAME} [options]`,
     "",
     "Options:",
     "  --transport <stdio|http>   MCP transport mode (default: stdio)",
@@ -317,7 +320,7 @@ export async function startHttpMcpServer(
     if (requestUrl.pathname === "/health" && req.method === "GET") {
       sendJsonResponse(res, 200, {
         ok: true,
-        name: "jira-codemode-mcp",
+        name: PACKAGE_NAME,
         version: config.version,
         readOnly: config.readOnly,
         specs: config.specs,
@@ -353,7 +356,7 @@ export async function startHttpMcpServer(
 
   const address = httpServer.address();
   const boundPort = typeof address === "object" && address !== null ? address.port : port;
-  logStderr(`jira-codemode-mcp listening on http://127.0.0.1:${boundPort}/mcp`);
+  logStderr(`${PACKAGE_NAME} listening on http://127.0.0.1:${boundPort}/mcp`);
 
   return {
     port: boundPort,
@@ -395,7 +398,7 @@ async function startStdioMcpServer(config: JiraConfig, fetchImpl?: typeof fetch)
 
   await server.connect(transport);
   console.error(
-    `jira-codemode-mcp ready on stdio (specs=${config.specs.join(",")}, readOnly=${config.readOnly})`,
+    `${PACKAGE_NAME} ready on stdio (specs=${config.specs.join(",")}, readOnly=${config.readOnly})`,
   );
 
   await new Promise<void>((resolveDone) => {

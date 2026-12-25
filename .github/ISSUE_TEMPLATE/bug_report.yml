@@ -33,7 +33,7 @@ body:
     id: versions
     attributes:
       label: Package, Node.js, and pnpm versions
-      placeholder: "jira-codemode-mcp@0.1.0, Node v22.x, pnpm 12.x"
+      placeholder: "@jatkeshave/jira-codemode-mcp@0.2.0, Node v22.x, pnpm 12.x"
     validations:
       required: true
 

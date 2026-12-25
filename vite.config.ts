@@ -22,6 +22,7 @@ export default defineConfig({
     dts({
       include: [
         "src/index.ts",
+        "src/identity.ts",
         "src/jira/**",
         "src/server/**",
         "src/spec/**",

@@ -53,7 +53,7 @@ Thank you for contributing to `jira-codemode-mcp`! Please review [AGENTS.md](./A
 
 - **Strict TypeScript ESM**: Use `NodeNext` module resolution, `verbatimModuleSyntax`, and small, single-responsibility functions.
 - **Vite 8 & pnpm v12**: Put all `pnpm` settings and `catalog:` pins in `pnpm-workspace.yaml` with camelCase keys (never in `package.json`), and configure Vite 8 with `build.rolldownOptions` (never `build.rollupOptions`).
-- **Zero Native Runtime Build Scripts**: Keep runtime `dependencies` pure JS/TS so `npx -y jira-codemode-mcp` and `pnx jira-codemode-mcp` run with zero interactive prompts.
+- **Zero Native Runtime Build Scripts**: Keep runtime `dependencies` pure JS/TS so `npx -y @jatkeshave/jira-codemode-mcp` and `pnx @jatkeshave/jira-codemode-mcp` run with zero interactive prompts.
 - **Companion Skills (`skills/`)**: Register workspace skills in `.agents/skills.json` (`{"entries":[{"path":"skills"}]}`). Bundle standalone skill CLIs (such as `skills/jira-codemode-adf/scripts/adf-cli.mjs`) with Vite 8 `build.rolldownOptions` and zero external runtime dependencies so they run with `node` from any directory.
 - **MCP `stdio` Purity**: Never write logs or banners to `stdout` when running MCP `stdio` transport; write all server diagnostics to `stderr`.
 - **Rule & Skill Linting**: When creating or updating `AGENTS.md`, rule files, or `skills/**/*.md`, keep them compliant with Strict ASD-STE100 and check them with `ste-lint.py`. CI also runs automated ASD-STE100 checks across `AGENTS.md` and `skills/**/*.md`.

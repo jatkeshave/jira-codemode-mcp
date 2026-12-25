@@ -1,5 +1,3 @@
-export const PACKAGE_NAME = "jira-codemode-mcp";
-
 export {
   buildClientConfigSnippets,
   type DoctorClientConfigSet,
@@ -14,6 +12,7 @@ export {
   NodeSandboxExecutor,
   type NodeSandboxOptions,
 } from "./executors/node-sandbox-executor.js";
+export { CLI_BIN_NAME, PACKAGE_NAME } from "./identity.js";
 export { buildAuthHeaders, resolveJiraOrigin } from "./jira/auth.js";
 export {
   createJiraRequester,
