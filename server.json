@@ -3,7 +3,7 @@
   "name": "io.github.jatkeshave/jira-codemode-mcp",
   "title": "Jira Code Mode MCP",
   "description": "Complete Jira Cloud OAS3 (Platform, Agile, JSM) MCP server powered by Cloudflare Code Mode.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "websiteUrl": "https://github.com/jatkeshave/jira-codemode-mcp",
   "repository": {
     "url": "https://github.com/jatkeshave/jira-codemode-mcp",
@@ -14,7 +14,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@jatkeshave/jira-codemode-mcp",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
