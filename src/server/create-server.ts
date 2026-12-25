@@ -1,5 +1,6 @@
 import type { Executor } from "@cloudflare/codemode";
 import { openApiMcpServer } from "@cloudflare/codemode/mcp";
+import { PACKAGE_NAME } from "../identity.js";
 import { createJiraRequester } from "../jira/client.js";
 import type { JiraConfig } from "../jira/config.js";
 import { loadJiraSpec } from "../spec/load-spec.js";
@@ -21,7 +22,7 @@ export function createJiraMcpServer(
   return openApiMcpServer({
     spec,
     executor,
-    name: "jira-codemode-mcp",
+    name: PACKAGE_NAME,
     version: config.version,
     description: JIRA_CODEMODE_INSTRUCTIONS,
     request: async (options) => request(options),

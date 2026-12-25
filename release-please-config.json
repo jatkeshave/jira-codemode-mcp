@@ -3,7 +3,8 @@
   "release-type": "node",
   "packages": {
     ".": {
-      "package-name": "jira-codemode-mcp",
+      "package-name": "@jatkeshave/jira-codemode-mcp",
+      "include-component-in-tag": false,
       "changelog-path": "CHANGELOG.md",
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": true,

@@ -51,7 +51,7 @@ startCommand:
       if (config.jiraReadOnly !== undefined) env.JIRA_READ_ONLY = String(config.jiraReadOnly);
       return {
         command: "npx",
-        args: ["-y", "jira-codemode-mcp"],
+        args: ["-y", "@jatkeshave/jira-codemode-mcp"],
         env,
       };
     }

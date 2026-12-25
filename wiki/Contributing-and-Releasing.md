@@ -40,14 +40,14 @@ Husky v9 enforces:
 
 Six GitHub Actions workflows keep releases, specs, ADF schemas, wiki pages, and security automated:
 
-| Workflow              | Trigger                                        | Purpose                                                                                                                                                                     |
-| --------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`              | Push / PR to `main`                            | Checks `AGENTS.md` and `skills/**/*.md` (Strict ASD-STE100), runs full quality gate, and runs `test:pack` across Ubuntu, macOS, and Windows                                 |
-| `release.yml`         | Push to `main`                                 | Runs Release Please (`package.json` + `server.json`), publishes to npm via OIDC `--provenance`, and publishes `server.json` to the Official MCP Registry via `github-oidc`  |
-| `sync-wiki.yml`       | Changes to `wiki/**` or `scripts/push-wiki.ts` | Mirrors `wiki/*.md` to `jatkeshave/jira-codemode-mcp.wiki.git` via `pnpm run wiki:push`                                                                                     |
-| `sync-jira-spec.yml`  | Weekly (Monday 06:00 UTC) & manual dispatch    | Runs `pnpm run sync:spec`, validates tests/build, and opens a PR if Atlassian OAS3 specs changed                                                                            |
-| `sync-adf-schema.yml` | Weekly (Monday 07:00 UTC) & manual dispatch    | Runs `pnpm run sync:adf` (content-hash gated so patch bumps without schema changes open zero PRs), runs lint/typecheck/test, and opens a PR if ADF v1 `full` schema changed |
-| `security.yml`        | Push / PR / Weekly                             | Runs CodeQL (`javascript-typescript`), `pnpm audit --audit-level=high`, and secret-tracking checks                                                                          |
+| Workflow              | Trigger                                        | Purpose                                                                                                                                                                                                                    |
+| --------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`              | Push / PR to `main`                            | Checks `AGENTS.md` and `skills/**/*.md` (Strict ASD-STE100), runs full quality gate, and runs `test:pack` across Ubuntu, macOS, and Windows                                                                                |
+| `release.yml`         | Push to `main`                                 | Runs Release Please (`package.json` + `server.json`), publishes to npm via OIDC `--provenance`, and publishes `server.json` to the Official MCP Registry via `github-oidc` with bounded retry (up to 6 attempts, 15s wait) |
+| `sync-wiki.yml`       | Changes to `wiki/**` or `scripts/push-wiki.ts` | Mirrors `wiki/*.md` to `jatkeshave/jira-codemode-mcp.wiki.git` via `pnpm run wiki:push`                                                                                                                                    |
+| `sync-jira-spec.yml`  | Weekly (Monday 06:00 UTC) & manual dispatch    | Runs `pnpm run sync:spec`, validates tests/build, and opens a PR if Atlassian OAS3 specs changed                                                                                                                           |
+| `sync-adf-schema.yml` | Weekly (Monday 07:00 UTC) & manual dispatch    | Runs `pnpm run sync:adf` (content-hash gated so patch bumps without schema changes open zero PRs), runs lint/typecheck/test, and opens a PR if ADF v1 `full` schema changed                                                |
+| `security.yml`        | Push / PR / Weekly                             | Runs CodeQL (`javascript-typescript`), `pnpm audit --audit-level=high`, and secret-tracking checks                                                                                                                         |
 
 ## Pushing the GitHub Wiki Manually
 

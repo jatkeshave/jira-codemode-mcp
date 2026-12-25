@@ -1,8 +1,10 @@
 import { DynamicWorkerExecutor } from "@cloudflare/codemode";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import packageJson from "../package.json" with { type: "json" };
 import jiraAgileSpec from "../specs/jira-agile-v3.min.json" with { type: "json" };
 import jiraJsmSpec from "../specs/jira-jsm-v3.min.json" with { type: "json" };
 import jiraPlatformSpec from "../specs/jira-platform-v3.min.json" with { type: "json" };
+import { PACKAGE_NAME } from "./identity.js";
 import { type JiraConfig, type JiraSpecId, parseJiraConfig } from "./jira/config.js";
 import { createJiraMcpServer } from "./server/create-server.js";
 import { mergeJiraSpecs, type OpenApiDocument } from "./spec/spec-compactor.js";
@@ -60,7 +62,8 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") {
       return jsonResponse(200, {
         ok: true,
-        name: "jira-codemode-mcp",
+        name: PACKAGE_NAME,
+        version: packageJson.version,
         runtime: "cloudflare-workers",
       });
     }
@@ -71,7 +74,7 @@ export default {
 
     let config: JiraConfig;
     try {
-      config = parseJiraConfig(toProcessEnv(env));
+      config = parseJiraConfig(toProcessEnv(env), { version: packageJson.version });
     } catch (error: unknown) {
       return jsonResponse(500, {
         error: error instanceof Error ? error.message : String(error),

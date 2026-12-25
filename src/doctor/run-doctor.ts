@@ -1,3 +1,4 @@
+import { PACKAGE_NAME } from "../identity.js";
 import { resolveJiraOrigin } from "../jira/auth.js";
 import { createJiraRequester, JiraApiError, type JiraRequester } from "../jira/client.js";
 import type { JiraConfig, JiraSpecId } from "../jira/config.js";
@@ -30,6 +31,8 @@ export interface DoctorClientSnippets {
 
 export interface DoctorReport {
   ok: boolean;
+  packageName: string;
+  version: string;
   authMode: JiraConfig["auth"]["mode"];
   origin: string;
   readOnly: boolean;
@@ -87,7 +90,7 @@ function buildRunnerArgs(
   runner: "npx" | "pnx",
   config: Pick<JiraConfig, "specs" | "readOnly">,
 ): string[] {
-  const args = runner === "npx" ? ["-y", "jira-codemode-mcp"] : ["jira-codemode-mcp"];
+  const args = runner === "npx" ? ["-y", PACKAGE_NAME] : [PACKAGE_NAME];
   const specsValue = config.specs.join(",");
   if (specsValue !== "platform,agile,jsm") {
     args.push("--specs", specsValue);
@@ -240,6 +243,8 @@ export async function runDoctor(
 
   return {
     ok: true,
+    packageName: PACKAGE_NAME,
+    version: config.version,
     authMode: config.auth.mode,
     origin: resolveJiraOrigin(config.auth).href.replace(/\/+$/, ""),
     readOnly: config.readOnly,
@@ -272,6 +277,7 @@ export function formatDoctorReport(report: DoctorReport): string {
     "Jira Code Mode MCP Doctor",
     "=========================",
     `Status:      OK`,
+    `Package:     ${report.packageName}@${report.version}`,
     `Origin:      ${report.origin}`,
     `Auth Mode:   ${report.authMode}`,
     `Mode:        ${report.readOnly ? "read-only (writes blocked; JQL POST allowed)" : "read-write"}`,

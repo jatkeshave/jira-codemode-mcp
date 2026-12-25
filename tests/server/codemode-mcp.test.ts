@@ -74,6 +74,10 @@ describe("createJiraMcpServer", () => {
 
   it("listTools() exposes search and execute tools with a compact token footprint", async () => {
     const client = await connectClient(createTestConfig());
+    expect(client.getServerVersion()).toMatchObject({
+      name: "@jatkeshave/jira-codemode-mcp",
+      version: "0.1.0",
+    });
     const { tools } = await client.listTools();
 
     expect(tools.map((tool) => tool.name)).toEqual(["search", "execute"]);
