@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/jatkeshave/jira-codemode-mcp/compare/v0.2.0...v0.2.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* exclude generated CHANGELOG.md from Biome checks ([b5e3abb](https://github.com/jatkeshave/jira-codemode-mcp/commit/b5e3abb0dc00b74911112e337ba3f8cf88e25347))
+
 ## [0.2.0](https://github.com/jatkeshave/jira-codemode-mcp/compare/v0.1.0...v0.2.0) (2026-12-25)
 
 
