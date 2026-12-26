@@ -34,6 +34,11 @@ LABEL org.opencontainers.image.title="jira-codemode-mcp" \
 WORKDIR /app
 ENV NODE_ENV=production
 
+# Remove unused global package managers shipped in node:22-slim to eliminate their bundled CVEs.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json server.json LICENSE README.md ./
