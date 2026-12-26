@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" width="920" height="400" role="img" aria-labelledby="title desc">
+  <title id="title">Upfront MCP tools/list Schema Overhead</title>
+  <desc>Horizontal bar chart comparing upfront tools/list token overhead across jira-codemode-mcp, sooperset/mcp-atlassian, and Atlassian Official Remote MCP v2.</desc>
+  <style>
+    .bg { fill: #ffffff; stroke: #e2e8f0; stroke-width: 1.5; }
+    .heading { font: 700 20px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #0f172a; }
+    .sub { font: 400 13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #475569; }
+    .label { font: 600 13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #1e293b; }
+    .meta { font: 400 11.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #64748b; }
+    .val { font: 700 12.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #0f172a; }
+    .axis { font: 400 11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #64748b; }
+    .grid { stroke: #e2e8f0; stroke-width: 1; stroke-dasharray: 3 3; }
+    .note { font: 400 11.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #475569; }
+  </style>
+
+  <rect class="bg" x="1" y="1" width="918" height="398" rx="14"/>
+
+  <text class="heading" x="32" y="42">Upfront MCP Context Overhead (tools/list Schema)</text>
+  <text class="sub" x="32" y="64">Estimated tokens sent on every LLM turn (ceil(UTF-8 bytes / 4)). Lower is better.</text>
+
+  <!-- Vertical gridlines: plot x=320 to x=780 (width 460 for 25,000 tokens -> 0.0184 px/tok) -->
+  <line class="grid" x1="320" y1="88" x2="320" y2="332"/>
+  <line class="grid" x1="412" y1="88" x2="412" y2="332"/>
+  <line class="grid" x1="504" y1="88" x2="504" y2="332"/>
+  <line class="grid" x1="596" y1="88" x2="596" y2="332"/>
+  <line class="grid" x1="688" y1="88" x2="688" y2="332"/>
+  <line class="grid" x1="780" y1="88" x2="780" y2="332"/>
+
+  <text class="axis" x="320" y="348" text-anchor="middle">0</text>
+  <text class="axis" x="412" y="348" text-anchor="middle">5k</text>
+  <text class="axis" x="504" y="348" text-anchor="middle">10k</text>
+  <text class="axis" x="596" y="348" text-anchor="middle">15k</text>
+  <text class="axis" x="688" y="348" text-anchor="middle">20k</text>
+  <text class="axis" x="780" y="348" text-anchor="middle">25k tokens</text>
+
+  <!-- Row 1: jira-codemode-mcp (1,423 tokens -> 26.2 px) -->
+  <text class="label" x="32" y="114">jira-codemode-mcp v0.2.2</text>
+  <text class="meta" x="32" y="130">2 tools covering 812 Jira Cloud ops</text>
+  <rect x="320" y="99" width="26" height="32" rx="6" fill="#0d9488"/>
+  <text class="val" x="356" y="119">1,423 tok (5,692 B) · 1.0×</text>
+
+  <!-- Row 2: sooperset/mcp-atlassian read-only (10,204 tokens -> 187.8 px) -->
+  <text class="label" x="32" y="162">sooperset/mcp-atlassian v3.4.17</text>
+  <text class="meta" x="32" y="178">Read-only mode · 38 Jira tools</text>
+  <rect x="320" y="147" width="188" height="32" rx="6" fill="#64748b"/>
+  <text class="val" x="518" y="167">10,204 tok (40,814 B) · 7.2×</text>
+
+  <!-- Row 3: Atlassian Official v2 Jira+core subset (12,875 tokens -> 236.9 px) -->
+  <text class="label" x="32" y="210">Atlassian Official MCP v2 (subset)</text>
+  <text class="meta" x="32" y="226">14 Jira + core/discovery tools</text>
+  <rect x="320" y="195" width="237" height="32" rx="6" fill="#6366f1"/>
+  <text class="val" x="567" y="215">12,875 tok (51,497 B) · 9.0×</text>
+
+  <!-- Row 4: sooperset/mcp-atlassian full (18,761 tokens -> 345.2 px) -->
+  <text class="label" x="32" y="258">sooperset/mcp-atlassian v3.4.17</text>
+  <text class="meta" x="32" y="274">Full write mode · 63 Jira tools</text>
+  <rect x="320" y="243" width="345" height="32" rx="6" fill="#475569"/>
+  <text class="val" x="675" y="263">18,761 tok (75,043 B) · 13.2×</text>
+
+  <!-- Row 5: Atlassian Official v2 full (22,641 tokens -> 416.6 px) -->
+  <text class="label" x="32" y="306">Atlassian Official MCP v2 (default)</text>
+  <text class="meta" x="32" y="322">All 26 tools (Jira, Confluence, Loom, Graph)</text>
+  <rect x="320" y="291" width="417" height="32" rx="6" fill="#4338ca"/>
+  <text class="val" x="747" y="311">22,641 tok (90,562 B) · 15.9×</text>
+
+  <text class="note" x="32" y="376">Measured live on 2026-12-26 via MCP tools/list. Read-only and full modes share identical 2-tool schema size in jira-codemode-mcp.</text>
+</svg>

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" width="920" height="400" role="img" aria-labelledby="title desc">
+  <title id="title">Single-Call Latency Trade-Off vs. Multi-Step Workflow Speedup</title>
+  <desc>Two-panel chart showing 1-to-1 single-call median latency compared with total multi-step workflow wall-clock latency across 16 workflows.</desc>
+  <style>
+    .bg { fill: #ffffff; stroke: #e2e8f0; stroke-width: 1.5; }
+    .panel { fill: #f8fafc; stroke: #e2e8f0; stroke-width: 1; }
+    .heading { font: 700 20px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #0f172a; }
+    .sub { font: 400 13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #475569; }
+    .ptitle { font: 700 14px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #0f172a; }
+    .label { font: 600 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #1e293b; }
+    .val { font: 700 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #0f172a; }
+    .meta { font: 400 11.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #475569; }
+    .note { font: 400 11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #64748b; }
+    .legend { font: 500 11.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #334155; }
+  </style>
+
+  <rect class="bg" x="1" y="1" width="918" height="398" rx="14"/>
+
+  <text class="heading" x="32" y="40">Where Code Mode Ties vs. Where It Wins</text>
+  <text class="sub" x="32" y="61">Single-call sandbox overhead (left) compared with multi-step wall-clock latency (right), excluding LLM thinking time.</text>
+
+  <!-- Left panel: 1-to-1 single calls & P20 -->
+  <rect class="panel" x="32" y="82" width="414" height="272" rx="10"/>
+  <text class="ptitle" x="50" y="110">Part 1: 1-to-1 Parity (P01–P20)</text>
+  <text class="meta" x="50" y="128">Single read calls pay Node --permission spawn (~100 ms).</text>
+
+  <!-- Legend -->
+  <rect x="50" y="142" width="10" height="10" rx="2" fill="#475569"/><text class="legend" x="65" y="151">mcp-atlassian</text>
+  <rect x="165" y="142" width="10" height="10" rx="2" fill="#0d9488"/><text class="legend" x="180" y="151">jira-codemode-mcp</text>
+
+  <!-- Metric A: Median single read latency (P01-P19): 311ms vs 414ms (scale 0..600 -> 260px) -->
+  <text class="label" x="50" y="182">Median single-read latency (P01–P19)</text>
+  <rect x="50" y="191" width="135" height="18" rx="4" fill="#475569"/>
+  <text class="val" x="192" y="204">311 ms</text>
+  <rect x="50" y="213" width="179" height="18" rx="4" fill="#0d9488"/>
+  <text class="val" x="236" y="226">414 ms (+103 ms)</text>
+
+  <!-- Metric B: Total response bytes (P01-P19): 25,162B vs 4,460B (scale 0..26000 -> 260px) -->
+  <text class="label" x="50" y="258">Total response bytes (P01–P19)</text>
+  <rect x="50" y="267" width="252" height="18" rx="4" fill="#475569"/>
+  <text class="val" x="309" y="280">25,162 B</text>
+  <rect x="50" y="289" width="45" height="18" rx="4" fill="#0d9488"/>
+  <text class="val" x="102" y="302">4,460 B (−82.3%)</text>
+
+  <text class="meta" x="50" y="336">P20 (5 separate write calls): 9,164 ms vs. 4,033 ms (−56.0%)</text>
+
+  <!-- Right panel: Selected multi-step workflow latency -->
+  <rect class="panel" x="474" y="82" width="414" height="272" rx="10"/>
+  <text class="ptitle" x="492" y="110">Part 2: Multi-Step Latency (W01–W15, W18)</text>
+  <text class="meta" x="492" y="128">Parallel Promise.all() calls beat sequential round-trips.</text>
+
+  <!-- Total bar: 44,058ms vs 25,006ms (scale 0..46000 -> 250px) -->
+  <text class="label" x="492" y="160">Total across all 16 shared workflows</text>
+  <rect x="492" y="169" width="239" height="18" rx="4" fill="#475569"/>
+  <text class="val" x="738" y="182">44.1 s</text>
+  <rect x="492" y="191" width="136" height="18" rx="4" fill="#0d9488"/>
+  <text class="val" x="635" y="204">25.0 s (−43.2%)</text>
+
+  <!-- W04 (13 vs 1): 4500ms vs 951ms (scale 0..7200 -> 240px) -->
+  <text class="label" x="492" y="233">W04 · 4-issue triage (13 calls → 1)</text>
+  <rect x="492" y="241" width="150" height="12" rx="3" fill="#475569"/>
+  <text class="meta" x="649" y="251">4,500 ms</text>
+  <rect x="492" y="256" width="32" height="12" rx="3" fill="#0d9488"/>
+  <text class="meta" x="531" y="266">951 ms (−78.9%)</text>
+
+  <!-- W10 (5 vs 1): 7024ms vs 3141ms -->
+  <text class="label" x="492" y="287">W10 · Issue CRUD + comment + transition (5 → 1)</text>
+  <rect x="492" y="295" width="234" height="12" rx="3" fill="#475569"/>
+  <text class="meta" x="733" y="305">7,024 ms</text>
+  <rect x="492" y="310" width="105" height="12" rx="3" fill="#0d9488"/>
+  <text class="meta" x="604" y="320">3,141 ms (−55.3%)</text>
+
+  <text class="meta" x="492" y="340">W03 dossier: 2,544 ms → 617 ms (−75.7%) · W06: 1,916 → 618 ms</text>
+
+  <text class="note" x="32" y="378">Live wall-clock timings on Node v26.15.1 (warm stdio sessions; 3-run median for reads, 1 clean cycle with cleanup for writes).</text>
+</svg>
