@@ -334,7 +334,7 @@ cp .env.example .env
 pnpm run doctor
 ```
 
-> **Secret Hygiene:** `.env`, `.env.*` (except `.env.example`), and `.dev.vars` are ignored by `.gitignore`, rejected by `.husky/pre-commit`, and excluded from published npm packages via `package.json#files`. Never commit `.env`.
+> **Secret Hygiene:** `.env`, `.env.*` (except `.env.example`), `.dev.vars`, and `.npmrc` are ignored by `.gitignore`, rejected by `.husky/pre-commit`, checked by `pnpm run check:secrets`, and excluded from published npm packages. Never commit secret files.
 
 ### Scripts
 
@@ -351,15 +351,13 @@ pnpm run validate:mcp  # Validate server.json against Official MCP Registry
 
 ### Releasing & Publishing
 
-```bash
-pnpm run publish:npm         # Build with Vite 8 and publish package to npm (--access public)
-pnpm run login:mcp github    # Authenticate with Official MCP Registry via GitHub device login
-pnpm run publish:mcp         # Publish server.json to Official MCP Registry
-pnpm run release             # Run full quality gate, test:pack, validate:mcp, npm publish, and publish:mcp
-pnpm run wiki:push           # Mirror wiki/*.md to the GitHub Wiki repository
-```
+Releases are automated by [`.github/workflows/release.yml`](./.github/workflows/release.yml) using Release Please (`jira-codemode-ci-bot`), a 3-OS pre-publish smoke gate (`ubuntu-latest`, `macos-latest`, `windows-latest`), and keyless OIDC publishing inside the `release` environment:
 
-> **Note:** Authenticate with npm (browser WebAuthn/2FA) and run `pnpm run login:mcp github` before `pnpm run publish:mcp` or `pnpm run release`. Before running `pnpm run wiki:push` for the first time, initialize the Wiki once at `https://github.com/jatkeshave/jira-codemode-mcp/wiki` (**Create the first page** -> save).
+1. Merge Conventional Commits (`feat:`, `fix:`, etc.) to `main`.
+2. Review and merge the Release Please PR (which runs `ci-gate` and `security-gate`).
+3. The workflow tags `vX.Y.Z`, validates all three OSes, publishes to npm with `--provenance`, and publishes `server.json` to the Official MCP Registry.
+
+See [`docs/CI_CD.md`](./docs/CI_CD.md) for pipeline diagrams, local `act` testing, `workflow_dispatch` re-publishing, and the manual `pnpm run release` fallback (WebAuthn/2FA).
 
 ---
 

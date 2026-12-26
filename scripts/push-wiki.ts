@@ -7,13 +7,44 @@ const DEFAULT_WIKI_URL = "https://github.com/jatkeshave/jira-codemode-mcp.wiki.g
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 const WIKI_SOURCE_DIR = resolve(REPO_ROOT, "wiki");
 
-function runGit(args: string[], cwd: string): { ok: boolean; stdout: string; stderr: string } {
+function redactSecrets(text: string): string {
+  let redacted = text;
+  const token = process.env.GITHUB_TOKEN;
+  if (token) {
+    const encoded = Buffer.from(`x-access-token:${token}`, "utf8").toString("base64");
+    redacted = redacted.replaceAll(encoded, "[REDACTED]").replaceAll(token, "[REDACTED]");
+  }
+  redacted = redacted.replace(/AUTHORIZATION:\s*basic\s+\S+/gi, "AUTHORIZATION: basic [REDACTED]");
+  redacted = redacted.replace(/AUTHORIZATION:\s*\S+/gi, "AUTHORIZATION: [REDACTED]");
+  redacted = redacted.replace(/x-access-token:[^\s@'"]+/gi, "x-access-token:[REDACTED]");
+  return redacted;
+}
+
+function buildGitAuthEnv(wikiUrl: string): Record<string, string> {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token || !wikiUrl.startsWith("https://github.com/")) {
+    return {};
+  }
+  const encoded = Buffer.from(`x-access-token:${token}`, "utf8").toString("base64");
+  return {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+    GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${encoded}`,
+  };
+}
+
+function runGit(
+  args: string[],
+  cwd: string,
+  extraEnv: Record<string, string> = {},
+): { ok: boolean; stdout: string; stderr: string } {
   const result = spawnSync("git", args, {
     cwd,
     encoding: "utf8",
     env: {
       ...process.env,
       GIT_TERMINAL_PROMPT: "0",
+      ...extraEnv,
     },
   });
   return {
@@ -24,17 +55,7 @@ function runGit(args: string[], cwd: string): { ok: boolean; stdout: string; std
 }
 
 function buildAuthenticatedWikiUrl(): string {
-  const rawUrl = process.env.WIKI_REPO_URL ?? DEFAULT_WIKI_URL;
-  const token = process.env.GITHUB_TOKEN;
-  if (!token || !rawUrl.startsWith("https://")) {
-    return rawUrl;
-  }
-  const parsed = new URL(rawUrl);
-  if (!parsed.username) {
-    parsed.username = "x-access-token";
-    parsed.password = token;
-  }
-  return parsed.toString();
+  return process.env.WIKI_REPO_URL ?? DEFAULT_WIKI_URL;
 }
 
 function listMarkdownFiles(dir: string): string[] {
@@ -83,8 +104,9 @@ function ensureGitIdentity(repoDir: string): void {
 
 function printWikiInitializationGuide(stderr: string): void {
   console.error("Failed to clone the GitHub Wiki repository.");
-  if (stderr.trim()) {
-    console.error(`Git output: ${stderr.trim()}`);
+  const sanitized = redactSecrets(stderr.trim());
+  if (sanitized) {
+    console.error(`Git output: ${sanitized}`);
   }
   console.error("");
   console.error("If the Wiki has not been initialized on GitHub yet:");
@@ -96,11 +118,12 @@ function printWikiInitializationGuide(stderr: string): void {
 function main(): void {
   const dryRun = process.argv.includes("--dry-run");
   const wikiUrl = buildAuthenticatedWikiUrl();
+  const gitAuthEnv = buildGitAuthEnv(wikiUrl);
   const tempRoot = mkdtempSync(join(tmpdir(), "jira-codemode-wiki-"));
   const cloneDir = join(tempRoot, "wiki");
 
   try {
-    const clone = runGit(["clone", "--depth", "1", wikiUrl, cloneDir], tempRoot);
+    const clone = runGit(["clone", "--depth", "1", wikiUrl, cloneDir], tempRoot, gitAuthEnv);
     if (!clone.ok) {
       printWikiInitializationGuide(clone.stderr);
       process.exitCode = 1;
@@ -110,7 +133,7 @@ function main(): void {
     const syncedFiles = mirrorWikiDirectory(WIKI_SOURCE_DIR, cloneDir);
     const status = runGit(["status", "--porcelain"], cloneDir);
     if (!status.ok) {
-      throw new Error(`git status failed: ${status.stderr}`);
+      throw new Error(`git status failed: ${redactSecrets(status.stderr)}`);
     }
 
     if (!status.stdout.trim()) {
@@ -127,7 +150,7 @@ function main(): void {
     ensureGitIdentity(cloneDir);
     const add = runGit(["add", "-A"], cloneDir);
     if (!add.ok) {
-      throw new Error(`git add failed: ${add.stderr}`);
+      throw new Error(`git add failed: ${redactSecrets(add.stderr)}`);
     }
 
     const commit = runGit(
@@ -135,12 +158,12 @@ function main(): void {
       cloneDir,
     );
     if (!commit.ok) {
-      throw new Error(`git commit failed: ${commit.stderr}`);
+      throw new Error(`git commit failed: ${redactSecrets(commit.stderr)}`);
     }
 
-    const push = runGit(["push", "origin", "HEAD"], cloneDir);
+    const push = runGit(["push", "origin", "HEAD"], cloneDir, gitAuthEnv);
     if (!push.ok) {
-      throw new Error(`git push failed: ${push.stderr}`);
+      throw new Error(`git push failed: ${redactSecrets(push.stderr)}`);
     }
 
     console.log(`Synced ${syncedFiles.length} wiki page(s) to GitHub Wiki.`);

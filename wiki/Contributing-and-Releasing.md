@@ -32,27 +32,27 @@ Workspace companion skills live under `skills/` (discovered via `.agents/skills.
 
 Husky v9 enforces:
 
-- **`.husky/pre-commit`**: Blocks staged `.env` / `.env.*` (except `.env.example`) / `.dev.vars`, then runs `lint-staged` (Biome) and `pnpm run typecheck`.
+- **`.husky/pre-commit`**: Blocks staged `.env`, `.env.*` (except `.env.example`), `.dev.vars`, and `.npmrc`, then runs `lint-staged` (Biome) and `pnpm run typecheck`.
 - **`.husky/commit-msg`**: Enforces Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `ci:`, `refactor:`, `test:`) via `commitlint`.
 - **`.husky/pre-push`**: Runs `pnpm test`.
 
 ## Automated CI/CD Workflows
 
-Six GitHub Actions workflows keep releases, specs, ADF schemas, wiki pages, and security automated:
+Six SHA-pinned GitHub Actions workflows automate verification, security scans, releases, schema syncs, and wiki mirroring. See [docs/CI_CD.md](https://github.com/jatkeshave/jira-codemode-mcp/blob/main/docs/CI_CD.md) for Mermaid diagrams, the least-privilege permissions matrix, local `act` testing, and operational runbooks.
 
-| Workflow              | Trigger                                        | Purpose                                                                                                                                                                                                                    |
-| --------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`              | Push / PR to `main`                            | Checks `AGENTS.md` and `skills/**/*.md` (Strict ASD-STE100), runs full quality gate, and runs `test:pack` across Ubuntu, macOS, and Windows                                                                                |
-| `release.yml`         | Push to `main`                                 | Runs Release Please (`package.json` + `server.json`), publishes to npm via OIDC `--provenance`, and publishes `server.json` to the Official MCP Registry via `github-oidc` with bounded retry (up to 6 attempts, 15s wait) |
-| `sync-wiki.yml`       | Changes to `wiki/**` or `scripts/push-wiki.ts` | Mirrors `wiki/*.md` to `jatkeshave/jira-codemode-mcp.wiki.git` via `pnpm run wiki:push`                                                                                                                                    |
-| `sync-jira-spec.yml`  | Weekly (Monday 06:00 UTC) & manual dispatch    | Runs `pnpm run sync:spec`, validates tests/build, and opens a PR if Atlassian OAS3 specs changed                                                                                                                           |
-| `sync-adf-schema.yml` | Weekly (Monday 07:00 UTC) & manual dispatch    | Runs `pnpm run sync:adf` (content-hash gated so patch bumps without schema changes open zero PRs), runs lint/typecheck/test, and opens a PR if ADF v1 `full` schema changed                                                |
-| `security.yml`        | Push / PR / Weekly                             | Runs CodeQL (`javascript-typescript`), `pnpm audit --audit-level=high`, and secret-tracking checks                                                                                                                         |
+| Workflow              | Triggers & Schedules                                                             | Purpose                                                                                                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ci.yml`              | Push / PR to `main`, Monday 05:00 UTC, `workflow_dispatch`                       | `changes`, `hygiene` (secrets, ASD-STE100, `actionlint`, `zizmor`), `quality` (includes `build:skill` diff & `wrangler deploy --dry-run`), `docker-build` (`--version` smoke & Trivy), `cross-platform-smoke`, `ci-gate` |
+| `security.yml`        | Push / PR to `main`, Monday 04:00 UTC, `workflow_dispatch`                       | `changes`, `codeql`, `supply-chain` (`pnpm audit --audit-level=high`, secrets), PR `dependency-review` (`contents: read`), `workflow-audit` (`zizmor`), `security-gate`                                                  |
+| `release.yml`         | Push to `main`, `workflow_dispatch` (`tag: vX.Y.Z`)                              | 3-stage pipeline: `release-please` (`jira-codemode-ci-bot` App token, `v5.0.4`) -> 3-OS `release-smoke` (no cache) -> `publish` (`environment: release`, npm + MCP Registry `v1.8.43` OIDC, 6×15s retries)               |
+| `sync-jira-spec.yml`  | Monday 06:00 UTC, `workflow_dispatch`                                            | Runs `pnpm run sync:spec`, validates `lint`/`typecheck`/`test`/`build`, and opens a PR with the App token (triggering `ci-gate` and `security-gate`)                                                                     |
+| `sync-adf-schema.yml` | Monday 07:00 UTC, `workflow_dispatch`                                            | Runs content-hash-gated `pnpm run sync:adf`, validates `lint`/`typecheck`/`test`/`build`, and opens a PR with the App token                                                                                              |
+| `sync-wiki.yml`       | Push to `main` touching `wiki/**` or `scripts/push-wiki.ts`, `workflow_dispatch` | Mirrors `wiki/*.md` via `node scripts/push-wiki.ts` on Node 24 (zero `pnpm install`, `GIT_CONFIG_*` `http.extraheader` auth)                                                                                             |
 
 ## Pushing the GitHub Wiki Manually
 
-Before `sync-wiki.yml` or `pnpm run wiki:push` can push for the first time, initialize the Wiki once via the GitHub UI (**Wiki** tab -> **Create the first page**), then run:
+Before `sync-wiki.yml` or `node scripts/push-wiki.ts` can push for the first time, initialize the Wiki once via the GitHub UI (**Wiki** tab -> **Create the first page**). Preview changes locally with:
 
 ```bash
-pnpm run wiki:push
+node scripts/push-wiki.ts --dry-run
 ```

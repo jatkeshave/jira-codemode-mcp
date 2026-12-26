@@ -5,9 +5,7 @@ on:
     - cron: "0 7 * * 1"
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: sync-adf-schema
@@ -17,40 +15,47 @@ jobs:
   sync-adf:
     name: Refresh Atlassian Document Format v1 Schema
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: 12
+          persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Setup pnpm and Node.js
+        uses: ./.github/actions/setup-pnpm-node
         with:
           node-version: "22"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          cache: "true"
+          install: "true"
 
       - name: Sync ADF v1 schema and rebuild skill CLI
         run: pnpm run sync:adf
 
-      - name: Verify lint, typecheck, and tests
-        run: pnpm run lint && pnpm run typecheck && pnpm test
+      - name: Verify lint, typecheck, tests, and build
+        run: pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build
+
+      - name: Mint GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
 
       - name: Create Pull Request if schema or skill CLI changed
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           commit-message: "chore(skill): sync Atlassian Document Format v1 JSON schema"
           title: "chore(skill): sync Atlassian Document Format v1 JSON schema"
           body: |
             Automated weekly refresh of the official Atlassian Document Format (ADF) v1 JSON Schema from `@atlaskit/adf-schema` (`scripts/adf/schema/adf-v1-full.min.json`, `scripts/adf/schema/manifest.json`) and bundled `skills/jira-codemode-adf/scripts/adf-cli.mjs`.
 
-            All lint, typecheck, and test checks passed after syncing.
+            All lint, typecheck, test, and Vite 8 build checks passed after syncing.
           branch: chore/sync-adf-schema
           delete-branch: true
           labels: |

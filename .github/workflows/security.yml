@@ -9,58 +9,207 @@ on:
     - cron: "0 4 * * 1"
   workflow_dispatch:
 
-permissions:
-  actions: read
-  contents: read
-  security-events: write
+permissions: {}
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  codeql:
-    name: CodeQL Analysis
+  changes:
+    name: Detect Code Changes
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Classify changed files
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+          ZERO_SHA: "0000000000000000000000000000000000000000"
+        run: |
+          set -euo pipefail
+          code="false"
+          run_all="false"
+
+          if [ "${ACT:-false}" = "true" ] || [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "schedule" ] || [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            run_all="true"
+          else
+            base_sha="$PR_BASE_SHA"
+            if [ -z "$base_sha" ] || [ "$base_sha" = "$ZERO_SHA" ]; then
+              run_all="true"
+            elif ! git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
+              run_all="true"
+            elif ! changed_files="$(git diff --name-only "$base_sha" "$HEAD_SHA")"; then
+              run_all="true"
+            elif [ -z "$changed_files" ]; then
+              run_all="true"
+            fi
+          fi
+
+          if [ "$run_all" = "true" ]; then
+            code="true"
+          else
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+              if [[ ! "$file" =~ ^(docs/|wiki/|README\.md$|CONTRIBUTING\.md$|SECURITY\.md$|CHANGELOG\.md$|LICENSE$) ]]; then
+                code="true"
+                break
+              fi
+            done <<< "$changed_files"
+          fi
+
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  codeql:
+    name: CodeQL Analysis
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v4
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: javascript-typescript
 
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@v4
-
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v4
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
 
   supply-chain:
     name: Dependency Audit & Secret Hygiene
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: 12
+          persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Setup pnpm and Node.js
+        uses: ./.github/actions/setup-pnpm-node
         with:
           node-version: "22"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          cache: "true"
+          install: "true"
 
       - name: Audit dependencies (high/critical)
         run: pnpm audit --audit-level=high
 
-      - name: Check for committed secret files
+      - name: Check for tracked secret files
+        run: node scripts/ci/check-tracked-secrets.mjs
+
+  dependency-review:
+    name: Dependency Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  workflow-audit:
+    name: Workflow Security Audit (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor and upload SARIF
+        if: env.ACT != 'true' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          collect: all
+          strict-collection: "true"
+          online-audits: "true"
+          advanced-security: "true"
+          config: .github/zizmor.yml
+          fail-on-no-inputs: "true"
+
+      - name: Run zizmor (PR annotations only)
+        if: env.ACT != 'true' && github.event_name == 'pull_request'
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          collect: all
+          strict-collection: "true"
+          online-audits: "false"
+          advanced-security: "false"
+          annotations: "true"
+          config: .github/zizmor.yml
+          fail-on-no-inputs: "true"
+
+  security-gate:
+    name: security-gate
+    needs: [changes, codeql, supply-chain, dependency-review, workflow-audit]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check upstream Security job results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          CODEQL_RESULT: ${{ needs.codeql.result }}
+          SUPPLY_CHAIN_RESULT: ${{ needs.supply-chain.result }}
+          DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
+          WORKFLOW_AUDIT_RESULT: ${{ needs.workflow-audit.result }}
         run: |
-          tracked=$(git ls-files | grep -E '(^|/)\.env(\.[^/]+)?$|(^|/)\.dev\.vars$|(^|/)\.npmrc$' | grep -vE '(^|/)\.env\.example$' || true)
-          if [ -n "$tracked" ]; then
-            echo "ERROR: Forbidden secret file(s) tracked in repository: $tracked" >&2
+          set -euo pipefail
+          failed=0
+
+          if [ "$CHANGES_RESULT" != "success" ]; then
+            echo "ERROR: changes job did not succeed (result=$CHANGES_RESULT)" >&2
+            failed=1
+          fi
+
+          for pair in \
+            "codeql=$CODEQL_RESULT" \
+            "supply-chain=$SUPPLY_CHAIN_RESULT" \
+            "dependency-review=$DEPENDENCY_REVIEW_RESULT" \
+            "workflow-audit=$WORKFLOW_AUDIT_RESULT"; do
+            name="${pair%%=*}"
+            result="${pair#*=}"
+            echo "${name}: ${result}"
+            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
+              echo "ERROR: ${name} finished with result=${result}" >&2
+              failed=1
+            fi
+          done
+
+          if [ "$failed" -ne 0 ]; then
             exit 1
           fi
+          echo "All Security gate checks passed or were intentionally skipped."

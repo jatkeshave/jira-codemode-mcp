@@ -54,11 +54,13 @@ Your local Streamable HTTP endpoint listens on `http://127.0.0.1:8787/mcp`.
 
 2. Optional non-secret variables (`JIRA_SPECS`, `JIRA_READ_ONLY`, `JIRA_TIMEOUT_MS`, `JIRA_MAX_RETRIES`) can be configured in `wrangler.jsonc` under `vars` or as secrets.
 
-3. Deploy to Cloudflare:
+3. Deploy to Cloudflare (production deployment stays manual; CI runs `pnpm exec wrangler deploy --dry-run` in `ci.yml` and `release.yml` to verify bundling only):
 
    ```bash
    pnpm exec wrangler deploy
    ```
+
+See [docs/CI_CD.md](https://github.com/jatkeshave/jira-codemode-mcp/blob/main/docs/CI_CD.md) for the CI quality gate and release pipeline details.
 
 ## Connecting Remote Clients
 

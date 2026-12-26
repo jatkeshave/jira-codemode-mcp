@@ -10,21 +10,38 @@ on:
         required: false
         type: string
 
-permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release-please:
-    name: Release Please & Keyless OIDC Publish
+    name: Release Please
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    outputs:
+      should_publish: ${{ steps.publish.outputs.should_publish }}
+      tag_name: ${{ steps.publish.outputs.tag_name }}
     steps:
+      - name: Mint GitHub App token
+        id: app-token
+        if: github.event_name != 'workflow_dispatch' || inputs.tag == ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Run Release Please
         id: release
         if: github.event_name != 'workflow_dispatch' || inputs.tag == ''
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
+          token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
@@ -36,58 +53,117 @@ jobs:
           RELEASE_CREATED: ${{ steps.release.outputs.release_created }}
           RELEASE_TAG: ${{ steps.release.outputs.tag_name }}
         run: |
+          set -euo pipefail
+          tag_regex='^v[0-9]+\.[0-9]+\.[0-9]+$'
+
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_TAG" ]; then
-            if [[ ! "$INPUT_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "Invalid release tag format: $INPUT_TAG (expected vX.Y.Z)" >&2
+            if [[ ! "$INPUT_TAG" =~ $tag_regex ]]; then
+              echo "Invalid input release tag format: $INPUT_TAG (expected vX.Y.Z)" >&2
               exit 1
             fi
-            echo "should_publish=true" >> "$GITHUB_OUTPUT"
-            echo "tag_name=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+            {
+              echo "should_publish=true"
+              echo "tag_name=$INPUT_TAG"
+            } >> "$GITHUB_OUTPUT"
           elif [ "$RELEASE_CREATED" = "true" ]; then
-            echo "should_publish=true" >> "$GITHUB_OUTPUT"
-            echo "tag_name=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+            if [[ ! "$RELEASE_TAG" =~ $tag_regex ]]; then
+              echo "Invalid release-please tag format: $RELEASE_TAG (expected vX.Y.Z)" >&2
+              exit 1
+            fi
+            {
+              echo "should_publish=true"
+              echo "tag_name=$RELEASE_TAG"
+            } >> "$GITHUB_OUTPUT"
           else
             echo "should_publish=false" >> "$GITHUB_OUTPUT"
           fi
 
+  release-smoke:
+    name: Release Tag Smoke (${{ matrix.os }} / Node ${{ matrix.node }})
+    needs: release-please
+    if: needs.release-please.outputs.should_publish == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: "24"
+          - os: macos-latest
+            node: "22"
+          - os: windows-latest
+            node: "22"
+    steps:
       - name: Checkout release tag
-        if: steps.publish.outputs.should_publish == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ steps.publish.outputs.tag_name }}
+          ref: refs/tags/${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
 
-      - name: Setup pnpm
-        if: steps.publish.outputs.should_publish == 'true'
-        uses: pnpm/action-setup@v6
+      - name: Setup pnpm and Node.js (no cache)
+        uses: ./.github/actions/setup-pnpm-node
         with:
-          version: 12
+          node-version: ${{ matrix.node }}
+          cache: "false"
+          install: "true"
 
-      - name: Setup Node.js for OIDC Trusted Publishing
-        if: steps.publish.outputs.should_publish == 'true'
-        uses: actions/setup-node@v7
+      - name: Run full release gate (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          pnpm run lint
+          pnpm run typecheck
+          pnpm test
+          pnpm run build
+          pnpm run build:skill
+          git diff --exit-code skills/jira-codemode-adf/scripts/adf-cli.mjs
+          pnpm run test:pack
+          pnpm run validate:mcp
+          pnpm exec wrangler deploy --dry-run
+
+      - name: Build and verify packed npx and pnx CLI (macOS / Windows)
+        if: runner.os != 'Linux'
+        run: pnpm run build && pnpm run test:pack
+
+  publish:
+    name: Publish npm & MCP Registry (OIDC)
+    needs: [release-please, release-smoke]
+    if: needs.release-please.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+
+      - name: Setup pnpm and Node.js for OIDC Trusted Publishing (no cache)
+        uses: ./.github/actions/setup-pnpm-node
         with:
           node-version: "24"
-          cache: "pnpm"
+          cache: "false"
+          install: "true"
 
-      - name: Install dependencies
-        if: steps.publish.outputs.should_publish == 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Verify full release gate
-        if: steps.publish.outputs.should_publish == 'true'
-        run: pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build && pnpm run test:pack && pnpm run validate:mcp
+      - name: Build package
+        run: pnpm run build
 
       - name: Publish package to npm with provenance
-        if: steps.publish.outputs.should_publish == 'true'
         run: pnpm publish --access public --provenance --no-git-checks
 
       - name: Authenticate with Official MCP Registry (GitHub OIDC)
-        if: steps.publish.outputs.should_publish == 'true'
         run: pnpm exec tsx scripts/mcp-registry.ts login github-oidc
 
       - name: Publish server.json to Official MCP Registry
-        if: steps.publish.outputs.should_publish == 'true'
         run: |
+          set -euo pipefail
           for attempt in 1 2 3 4 5 6; do
             if pnpm exec tsx scripts/mcp-registry.ts publish server.json; then
               exit 0

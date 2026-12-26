@@ -4,7 +4,7 @@ Welcome to the documentation wiki for **`jira-codemode-mcp`** — a complete Jir
 
 ## Overview
 
-Traditional Jira MCP servers either wrap a handful of endpoints or register hundreds of individual tools, consuming **~300,000+ context tokens** before a single prompt runs. `jira-codemode-mcp` uses `openApiMcpServer()` from `@cloudflare/codemode/mcp` to expose **811 Jira Cloud endpoints across 562 paths** through two tools:
+Traditional Jira MCP servers either wrap a handful of endpoints or register hundreds of individual tools, consuming **~300,000+ context tokens** before a single prompt runs. `jira-codemode-mcp` uses `openApiMcpServer()` from `@cloudflare/codemode/mcp` to expose **812 Jira Cloud endpoints across 563 paths** through two tools:
 
 - **`search`**: Executes sandboxed JavaScript with `await codemode.spec()` to inspect paths, operations, parameters, and schemas on demand.
 - **`execute`**: Executes sandboxed JavaScript with `await codemode.spec()` and `await codemode.request(...)` to run multi-step Jira queries, filters, and mutations via the host-side proxy.
@@ -20,4 +20,4 @@ Total MCP tool schema overhead stays at **~1,000 tokens**.
 - [Cloudflare Workers Deployment](Cloudflare-Workers-Deployment) — `DynamicWorkerExecutor`, `wrangler.jsonc`, `.dev.vars`, and remote `/mcp` Streamable HTTP
 - [Code Mode Recipes](Code-Mode-Recipes) — Practical `search` and `execute` snippets for JQL (`POST /rest/api/3/search/jql`), ADF v1, Agile sprints, and JSM queues
 - [Security and Sandboxing](Security-and-Sandboxing) — Node 22+ `--permission` isolation, SSRF origin lock, and `--read-only` JQL allowlist
-- [Contributing and Releasing](Contributing-and-Releasing) — Local dev workflow, quality gate, Release Please, and keyless OIDC CI/CD
+- [Contributing and Releasing](Contributing-and-Releasing) — Local dev workflow, quality gate, Release Please, and keyless OIDC CI/CD ([`docs/CI_CD.md`](https://github.com/jatkeshave/jira-codemode-mcp/blob/main/docs/CI_CD.md))

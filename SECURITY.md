@@ -38,4 +38,7 @@ We aim to acknowledge reports within 48 hours and provide a fix or mitigation ti
 3. **Read-Only Guard (`--read-only` / `JIRA_READ_ONLY=true`)**:
    - Mutating HTTP methods (`POST`, `PUT`, `PATCH`, `DELETE`) are blocked unless the path is in the read-only JQL/expression allowlist (such as `POST /rest/api/3/search/jql`).
 4. **Secret File & Package Hygiene**:
-   - `.env`, `.env.*` (except `.env.example`), and `.dev.vars` are ignored by `.gitignore`, rejected by `.husky/pre-commit`, and excluded from npm via the `package.json#files` allowlist.
+   - `.env`, `.env.*` (except `.env.example`), `.dev.vars`, and `.npmrc` are ignored by `.gitignore`, rejected by `.husky/pre-commit`, checked by `pnpm run check:secrets` (`scripts/ci/check-tracked-secrets.mjs`), and excluded from npm tarballs (`package.json#files` and `scripts/smoke-pack.ts`).
+5. **Automated CI/CD Security Checks**:
+   - [`.github/workflows/security.yml`](./.github/workflows/security.yml) runs CodeQL (`javascript-typescript`), `pnpm audit --audit-level=high`, `dependency-review` on PRs, `zizmor` workflow auditing, and tracked-secret checks.
+   - See [`docs/CI_CD.md`](./docs/CI_CD.md) for the full permissions matrix, SHA-pinned action inventory, OIDC `release` environment binding, and repository security posture.

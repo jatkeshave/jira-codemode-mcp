@@ -58,6 +58,8 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "check:secrets": "node scripts/ci/check-tracked-secrets.mjs",
+    "check:ste100": "python3 scripts/ci/check-ste100.py",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

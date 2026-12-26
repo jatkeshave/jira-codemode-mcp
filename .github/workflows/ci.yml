@@ -5,161 +5,297 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  quality:
-    name: Lint, Typecheck, Test, Build & MCP Validation
+  changes:
+    name: Detect Changed Paths
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+      docker: ${{ steps.filter.outputs.docker }}
+      workflows: ${{ steps.filter.outputs.workflows }}
+      smoke-matrix: ${{ steps.filter.outputs.smoke-matrix }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: 12
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "pnpm"
-
-      - name: Verify no secret env files are tracked
+      - name: Classify changed files
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+          ZERO_SHA: "0000000000000000000000000000000000000000"
         run: |
-          tracked_secrets=$(git ls-files | grep -E '(^|/)\.env(\.[^/]+)?$|(^|/)\.dev\.vars$|(^|/)\.npmrc$' | grep -vE '(^|/)\.env\.example$' || true)
-          if [ -n "$tracked_secrets" ]; then
-            echo "ERROR: Tracked secret file(s) detected: $tracked_secrets" >&2
-            exit 1
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            smoke_matrix='[{"os":"ubuntu-latest","node":"24"}]'
+          else
+            smoke_matrix='[{"os":"ubuntu-latest","node":"24"},{"os":"macos-latest","node":"22"},{"os":"windows-latest","node":"22"}]'
           fi
 
-      - name: Check AGENTS.md structure and ASD-STE100 rules
+          code="false"
+          docker="false"
+          workflows="false"
+          run_all="false"
+
+          if [ "${ACT:-false}" = "true" ] || [ "$EVENT_NAME" = "schedule" ] || [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            run_all="true"
+          else
+            if [ "$EVENT_NAME" = "pull_request" ]; then
+              base_sha="$PR_BASE_SHA"
+            else
+              base_sha="$BEFORE_SHA"
+            fi
+
+            if [ -z "$base_sha" ] || [ "$base_sha" = "$ZERO_SHA" ]; then
+              run_all="true"
+            elif ! git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
+              run_all="true"
+            elif ! changed_files="$(git diff --name-only "$base_sha" "$HEAD_SHA")"; then
+              run_all="true"
+            elif [ -z "$changed_files" ]; then
+              run_all="true"
+            fi
+          fi
+
+          if [ "$run_all" = "true" ]; then
+            code="true"
+            docker="true"
+            workflows="true"
+          else
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+
+              if [[ "$file" =~ ^(\.github/|scripts/ci/|\.actrc$) ]]; then
+                workflows="true"
+              fi
+
+              if [[ "$file" =~ ^(Dockerfile|\.dockerignore|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|vite\.config\.ts|tsconfig.*\.json|src/|specs/) ]]; then
+                docker="true"
+              fi
+
+              if [[ ! "$file" =~ ^(docs/|wiki/|README\.md$|CONTRIBUTING\.md$|SECURITY\.md$|CHANGELOG\.md$|LICENSE$) ]]; then
+                code="true"
+              fi
+            done <<< "$changed_files"
+          fi
+
+          echo "Detected changes: code=$code docker=$docker workflows=$workflows"
+          {
+            echo "code=$code"
+            echo "docker=$docker"
+            echo "workflows=$workflows"
+            echo "smoke-matrix=$smoke_matrix"
+          } >> "$GITHUB_OUTPUT"
+
+  hygiene:
+    name: Secrets, STE100 & Workflow Hygiene
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check for tracked secret files
+        run: node scripts/ci/check-tracked-secrets.mjs
+
+      - name: Check AGENTS.md and skills ASD-STE100 rules
+        run: python3 scripts/ci/check-ste100.py
+
+      - name: Run actionlint (checksum-verified v1.7.12)
+        if: env.ACT != 'true' && (needs.changes.outputs.workflows == 'true' || github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
         run: |
-          python3 - <<'PY'
-          import pathlib, re, sys
+          set -euo pipefail
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          archive="${tmp_dir}/actionlint.tar.gz"
+          curl -fsSL -o "$archive" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  ${archive}" | sha256sum -c -
+          tar -xzf "$archive" -C "$tmp_dir" actionlint
+          "${tmp_dir}/actionlint" -color
 
-          agents_path = pathlib.Path("AGENTS.md")
-          if not agents_path.exists():
-              sys.exit("AGENTS.md is missing")
+      - name: Run zizmor static workflow audit
+        if: env.ACT != 'true' && (needs.changes.outputs.workflows == 'true' || github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          collect: all
+          strict-collection: "true"
+          online-audits: "false"
+          advanced-security: "false"
+          annotations: "true"
+          config: .github/zizmor.yml
+          fail-on-no-inputs: "true"
 
-          agents_text = agents_path.read_text(encoding="utf-8")
-          if not any(line.startswith("# ") for line in agents_text.splitlines()):
-              sys.exit("AGENTS.md must start with a top-level Markdown heading")
+  quality:
+    name: Lint, Typecheck, Coverage, Build, Skill, Pack & Worker Dry-Run
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-          banned_rules = [
-              ("semicolon", re.compile(r";")),
-              ("phrasal-verb", re.compile(r"\b(spin(?:ning|s)? up|spun up|reach(?:ing|es|ed)? out|div(?:e|es|ing|ed) into|kick(?:ing|s|ed)? off|circl(?:e|es|ing|ed) back|touch(?:ing|es|ed)? base)\b", re.I)),
-              ("marketing-adjective", re.compile(r"\b(seamless(?:ly)?|robust(?:ly)?|cutting-edge|effortless(?:ly)?|blazing[- ]fast|world-class|state-of-the-art|game-chang(?:ing|er))\b", re.I)),
-              ("nominalization", re.compile(r"\b(perform|performs|performed|conduct|conducts|conducted|carry out|carries out|carried out)\s+(?:a|an|the)\s+\w+(?:tion|sion|ment|ance|ence|ysis)\b", re.I)),
-          ]
+      - name: Setup pnpm and Node.js
+        uses: ./.github/actions/setup-pnpm-node
+        with:
+          node-version: "22"
+          cache: "true"
+          install: "true"
 
-          def check_markdown_file(md_path: pathlib.Path) -> list[str]:
-              lines = md_path.read_text(encoding="utf-8").splitlines()
-              file_violations: list[str] = []
-              idx = 0
-              in_fence = False
-              fence_char = ""
-              fence_len = 0
+      - name: Run lint
+        run: pnpm run lint
 
-              if lines and lines[0].strip() == "---":
-                  idx = 1
-                  while idx < len(lines) and lines[idx].strip() not in ("---", "..."):
-                      idx += 1
-                  if idx < len(lines):
-                      idx += 1
+      - name: Run typecheck
+        run: pnpm run typecheck
 
-              while idx < len(lines):
-                  line_no = idx + 1
-                  raw_line = lines[idx]
-                  idx += 1
-                  trimmed = raw_line.strip()
+      - name: Run unit tests with coverage
+        run: pnpm run test:coverage
 
-                  fence_match = re.match(r"^[ \t]*(`{3,}|~{3,})", raw_line)
-                  if fence_match:
-                      marker = fence_match.group(1)
-                      if not in_fence:
-                          in_fence = True
-                          fence_char = marker[0]
-                          fence_len = len(marker)
-                      elif marker[0] == fence_char and len(marker) >= fence_len and trimmed == marker:
-                          in_fence = False
-                      continue
+      - name: Build package
+        run: pnpm run build
 
-                  if in_fence or not trimmed or trimmed.startswith("#") or trimmed.startswith("|"):
-                      continue
+      - name: Rebuild skill CLI and verify no drift
+        run: pnpm run build:skill && git diff --exit-code skills/jira-codemode-adf/scripts/adf-cli.mjs
 
-                  masked = re.sub(r"`[^`]*`", "CODE", trimmed)
-                  masked = re.sub(r"\]\([^)]*\)", "]", masked)
-                  for rule_name, pattern in banned_rules:
-                      if pattern.search(masked):
-                          file_violations.append(f"{md_path}:{line_no}: {rule_name}: {trimmed}")
-                  sentence = re.sub(r"^\d+\.\s*|^[-*]\s*", "", masked)
-                  words = re.findall(r"[A-Za-z0-9_'-]+", sentence)
-                  if len(words) > 25:
-                      file_violations.append(
-                          f"{md_path}:{line_no}: exceeds 25 words ({len(words)}): {trimmed}"
-                      )
+      - name: Smoke test packed npx and pnx CLI
+        run: pnpm run test:pack
 
-              return file_violations
+      - name: Validate MCP server.json
+        run: pnpm run validate:mcp
 
-          target_files = [agents_path]
-          skills_dir = pathlib.Path("skills")
-          if skills_dir.exists():
-              target_files.extend(sorted(skills_dir.rglob("*.md")))
+      - name: Verify Cloudflare Worker bundle dry-run
+        run: pnpm exec wrangler deploy --dry-run
 
-          violations: list[str] = []
-          for md_path in target_files:
-              violations.extend(check_markdown_file(md_path))
+  docker-build:
+    name: Docker Build, Smoke Test & Trivy Scan
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-          if violations:
-              print("\n".join(violations), file=sys.stderr)
-              sys.exit(1)
+      - name: Build Docker image
+        run: docker build -t jira-codemode-mcp:ci-test .
 
-          print(f"ASD-STE100 check passed across {len(target_files)} Markdown file(s) (0 violations).")
-          PY
+      - name: Smoke test Docker image
+        run: docker run --rm jira-codemode-mcp:ci-test --version
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run quality gate
-        run: pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build && pnpm run test:pack && pnpm run validate:mcp
+      - name: Scan Docker image with Trivy
+        if: env.ACT != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: jira-codemode-mcp:ci-test
+          severity: CRITICAL,HIGH
+          ignore-unfixed: "true"
+          exit-code: "1"
+          format: table
+          vuln-type: os,library
 
   cross-platform-smoke:
     name: Packed CLI Smoke (${{ matrix.os }} / Node ${{ matrix.node }})
-    needs: quality
+    needs: [changes, quality]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        node: ["22"]
-        include:
-          - os: ubuntu-latest
-            node: "24"
+        include: ${{ fromJSON(needs.changes.outputs.smoke-matrix || '[{"os":"ubuntu-latest","node":"24"}]') }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: 12
+          persist-credentials: false
 
-      - name: Setup Node.js ${{ matrix.node }}
-        uses: actions/setup-node@v7
+      - name: Setup pnpm and Node.js
+        uses: ./.github/actions/setup-pnpm-node
         with:
           node-version: ${{ matrix.node }}
-          cache: "pnpm"
+          cache: "true"
+          install: "true"
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build and verify packed npx & pnx CLI
+      - name: Build and verify packed npx and pnx CLI
         run: pnpm run build && pnpm run test:pack
+
+  ci-gate:
+    name: ci-gate
+    needs: [changes, hygiene, quality, docker-build, cross-platform-smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check upstream CI job results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          HYGIENE_RESULT: ${{ needs.hygiene.result }}
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          DOCKER_RESULT: ${{ needs.docker-build.result }}
+          SMOKE_RESULT: ${{ needs.cross-platform-smoke.result }}
+        run: |
+          set -euo pipefail
+          failed=0
+
+          if [ "$CHANGES_RESULT" != "success" ]; then
+            echo "ERROR: changes job did not succeed (result=$CHANGES_RESULT)" >&2
+            failed=1
+          fi
+
+          for pair in \
+            "hygiene=$HYGIENE_RESULT" \
+            "quality=$QUALITY_RESULT" \
+            "docker-build=$DOCKER_RESULT" \
+            "cross-platform-smoke=$SMOKE_RESULT"; do
+            name="${pair%%=*}"
+            result="${pair#*=}"
+            echo "${name}: ${result}"
+            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
+              echo "ERROR: ${name} finished with result=${result}" >&2
+              failed=1
+            fi
+          done
+
+          if [ "$failed" -ne 0 ]; then
+            exit 1
+          fi
+          echo "All CI gate checks passed or were intentionally skipped."

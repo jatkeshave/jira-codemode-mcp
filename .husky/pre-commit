@@ -1,4 +1,4 @@
-staged_secrets=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env(\.[^/]+)?$|(^|/)\.dev\.vars$' | grep -vE '(^|/)\.env\.example$' || true)
+staged_secrets=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env(\.[^/]+)?$|(^|/)\.dev\.vars$|(^|/)\.npmrc$' | grep -vE '(^|/)\.env\.example$' || true)
 if [ -n "$staged_secrets" ]; then
   echo "ERROR: Refusing to commit secret env file(s):" >&2
   echo "$staged_secrets" >&2

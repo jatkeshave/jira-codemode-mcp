@@ -5,9 +5,7 @@ on:
     - cron: "0 6 * * 1"
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: sync-jira-spec
@@ -17,23 +15,21 @@ jobs:
   sync-spec:
     name: Refresh Jira Platform, Agile & JSM Specs
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: 12
+          persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Setup pnpm and Node.js
+        uses: ./.github/actions/setup-pnpm-node
         with:
           node-version: "22"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          cache: "true"
+          install: "true"
 
       - name: Download and compact official Atlassian OAS3 specs
         run: pnpm run sync:spec
@@ -41,10 +37,19 @@ jobs:
       - name: Verify lint, typecheck, tests, and build
         run: pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build
 
-      - name: Create Pull Request if specs changed
-        uses: peter-evans/create-pull-request@v8
+      - name: Mint GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          app-id: ${{ vars.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Create Pull Request if specs changed
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
           commit-message: "chore(spec): sync Jira Cloud OAS3 specifications"
           title: "chore(spec): sync Jira Cloud OAS3 specifications"
           body: |

@@ -187,7 +187,11 @@ function verifyTarballContents(tarballPath: string): { name: string; version: st
     .filter((entry) => entry.length > 0);
 
   for (const entry of entries) {
-    if (/(^|\/)\.env($|\.)/.test(entry) || /(^|\/)\.dev\.vars$/.test(entry)) {
+    if (
+      /(^|\/)\.env($|\.)/.test(entry) ||
+      /(^|\/)\.dev\.vars$/.test(entry) ||
+      /(^|\/)\.npmrc$/.test(entry)
+    ) {
       throw new Error(`Security violation: forbidden secret file "${entry}" found inside tarball`);
     }
   }

@@ -1,0 +1,6 @@
+# zizmor configuration for GitHub Actions static analysis.
+# Keep `./.github/actions/...` syntax for compatibility with actionlint v1.7.12
+# and act v0.2.99, both of which reject `$/...` self-repository references.
+rules:
+  self-repository:
+    disable: true

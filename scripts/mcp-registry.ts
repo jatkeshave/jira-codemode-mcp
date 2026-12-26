@@ -5,23 +5,34 @@ import { dirname, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-const PINNED_VERSION = process.env.MCP_PUBLISHER_VERSION ?? "v1.8.26";
-const REPO_ROOT = resolve(import.meta.dirname, "..");
-const BIN_DIR = resolve(REPO_ROOT, ".cache", "bin");
+const DEFAULT_VERSION = "v1.8.43";
 
-const CHECKSUMS_V1_8_26: Readonly<Record<string, string>> = {
-  "mcp-publisher_linux_amd64.tar.gz":
-    "0236fbded8db89b856ac1497158895350e29343e57d6106647ee30cd570af2e6",
-  "mcp-publisher_linux_arm64.tar.gz":
-    "7cbffa380b17607e9f1e29c5f4622b61cb012b201d51ae03714f20995165a730",
-  "mcp-publisher_darwin_amd64.tar.gz":
-    "81342d22f6d543c2a09c9d5c3f14483b5d063b90091582c2a46b82c86ba02977",
-  "mcp-publisher_darwin_arm64.tar.gz":
-    "4fb911a3cfc13601ef8b4472f8da5908f5755b9605ac2efd79724d56e212438e",
-  "mcp-publisher_windows_amd64.tar.gz":
-    "78ce28c93b3f44df8fbb3046be65aa608ca76b919c0b13490b582e8449dd2ab7",
-  "mcp-publisher_windows_arm64.tar.gz":
-    "921d1f3f677fafab66a68f906457f86274e99938da4832ceaf91701d975379e6",
+function normalizeVersion(rawVersion: string): string {
+  if (rawVersion === "latest" || rawVersion.startsWith("v")) {
+    return rawVersion;
+  }
+  return `v${rawVersion}`;
+}
+
+const PINNED_VERSION = normalizeVersion(process.env.MCP_PUBLISHER_VERSION ?? DEFAULT_VERSION);
+const REPO_ROOT = resolve(import.meta.dirname, "..");
+const BIN_DIR = resolve(REPO_ROOT, ".cache", "bin", PINNED_VERSION);
+
+const CHECKSUMS_BY_VERSION: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "v1.8.43": {
+    "mcp-publisher_linux_amd64.tar.gz":
+      "e648d3fb336d7d80e3a4b3e4cdf34fd3af0aeec7c97f5e3d31ef38ef5f59b4e1",
+    "mcp-publisher_linux_arm64.tar.gz":
+      "a3c7707b5ec9fdd72568c4c87784d2cbef3adc760b3d120833bbd03d029e68d7",
+    "mcp-publisher_darwin_amd64.tar.gz":
+      "b8fe9caaf88c57f8713d5b5a9dbde901af4f0f7c58db9619a01de628d0258449",
+    "mcp-publisher_darwin_arm64.tar.gz":
+      "edde7cdc10a44e21de106d6bc5e7bcf7b4b41c571a09a127cfceeadad72685f7",
+    "mcp-publisher_windows_amd64.tar.gz":
+      "ed928c160000d57567f31d920b29845f728bc7ce6048308cd0d55fb9b3b429e8",
+    "mcp-publisher_windows_arm64.tar.gz":
+      "dfcfeeec4496d6bbf6630be0c4f86594de48394a265fc38356b0297dc288f453",
+  },
 };
 
 interface TargetPlatform {
@@ -68,15 +79,27 @@ async function computeFileSha256(filePath: string): Promise<string> {
   return createHash("sha256").update(contents).digest("hex");
 }
 
+function resolveExpectedChecksum(version: string, archiveName: string): string {
+  const expectedSha = CHECKSUMS_BY_VERSION[version]?.[archiveName];
+  if (!expectedSha) {
+    throw new Error(
+      `No pinned SHA-256 checksum for mcp-publisher ${version} (${archiveName}). Refusing to use an unverified binary.`,
+    );
+  }
+  return expectedSha;
+}
+
 async function ensureMcpPublisherBinary(): Promise<string> {
   const target = resolveTargetPlatform();
+  const archiveName = `mcp-publisher_${target.os}_${target.arch}.tar.gz`;
+  const expectedSha = resolveExpectedChecksum(PINNED_VERSION, archiveName);
+
   const binaryPath = resolve(BIN_DIR, target.binaryName);
   if (existsSync(binaryPath)) {
     return binaryPath;
   }
 
   mkdirSync(BIN_DIR, { recursive: true });
-  const archiveName = `mcp-publisher_${target.os}_${target.arch}.tar.gz`;
   const archivePath = resolve(BIN_DIR, archiveName);
   const url = resolveDownloadUrl(archiveName);
 
@@ -92,14 +115,11 @@ async function ensureMcpPublisherBinary(): Promise<string> {
   );
 
   try {
-    const expectedSha = PINNED_VERSION === "v1.8.26" ? CHECKSUMS_V1_8_26[archiveName] : undefined;
-    if (expectedSha) {
-      const actualSha = await computeFileSha256(archivePath);
-      if (actualSha !== expectedSha) {
-        throw new Error(
-          `SHA-256 mismatch for ${archiveName}: expected ${expectedSha}, got ${actualSha}`,
-        );
-      }
+    const actualSha = await computeFileSha256(archivePath);
+    if (actualSha !== expectedSha) {
+      throw new Error(
+        `SHA-256 mismatch for ${archiveName}: expected ${expectedSha}, got ${actualSha}`,
+      );
     }
 
     const extract = spawnSync("tar", ["-xzf", archivePath, "-C", dirname(binaryPath)], {

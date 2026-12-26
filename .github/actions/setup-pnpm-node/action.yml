@@ -1,0 +1,60 @@
+name: Setup pnpm and Node.js
+description: Configure pnpm v12 and Node.js with optional pnpm store and metadata caching.
+
+inputs:
+  node-version:
+    description: Node.js version to install.
+    required: false
+    default: "22"
+  cache:
+    description: Enable pnpm store and metadata caching ("true" or "false"). Automatically disabled when ACT is true.
+    required: false
+    default: "true"
+  install:
+    description: Run pnpm install --frozen-lockfile ("true" or "false").
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        version: 12
+
+    - name: Setup Node.js (with pnpm store cache)
+      if: inputs.cache == 'true' && env.ACT != 'true'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: pnpm
+
+    - name: Setup Node.js (without cache)
+      if: inputs.cache != 'true' || env.ACT == 'true'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        package-manager-cache: false
+
+    - name: Get pnpm metadata cache directory
+      id: pnpm-cache
+      if: inputs.cache == 'true' && env.ACT != 'true'
+      shell: bash
+      run: |
+        cache_dir="$(pnpm cache path)"
+        echo "dir=${cache_dir}" >> "$GITHUB_OUTPUT"
+
+    - name: Cache pnpm metadata
+      if: inputs.cache == 'true' && env.ACT != 'true' && steps.pnpm-cache.outputs.dir != ''
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm-cache.outputs.dir }}
+        key: ${{ runner.os }}-pnpm-meta-${{ hashFiles('**/pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-pnpm-meta-
+
+    - name: Install dependencies
+      if: inputs.install == 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile
