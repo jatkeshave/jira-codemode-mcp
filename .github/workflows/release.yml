@@ -52,7 +52,7 @@ jobs:
 
       - name: Checkout release tag
         if: steps.publish.outputs.should_publish == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ steps.publish.outputs.tag_name }}
 
