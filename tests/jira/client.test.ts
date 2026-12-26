@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import { createJiraRequester, JiraApiError } from "../../src/jira/client.js";
+import {
+  createJiraRequester,
+  JiraApiError,
+  SAFE_READ_ONLY_POST_PATHS,
+} from "../../src/jira/client.js";
 import type { JiraConfig } from "../../src/jira/config.js";
+import {
+  isRemovedJiraEndpoint,
+  REMOVED_JIRA_ENDPOINTS,
+} from "../../src/jira/deprecated-endpoints.js";
+import { loadJiraSpec } from "../../src/spec/load-spec.js";
 
 function createTestConfig(overrides: Partial<JiraConfig> = {}): JiraConfig {
   return {
@@ -285,9 +294,11 @@ describe("createJiraRequester", () => {
     const safePaths = [
       "/rest/api/3/search/jql",
       "/rest/api/3/search/id",
+      "/rest/api/3/search/approximate-count",
       "/rest/api/3/jql/parse",
       "/rest/api/3/jql/match",
-      "/rest/api/3/expression/eval",
+      "/rest/api/3/expression/evaluate",
+      "/rest/api/3/expression/analyse",
     ];
 
     await request({ method: "HEAD", path: "/rest/api/3/myself" });
@@ -295,7 +306,33 @@ describe("createJiraRequester", () => {
       await request({ method: "POST", path, body: {} });
     }
 
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+  });
+
+  it("blocks removed Jira endpoints before fetch in both read-only and read-write modes with replacement guidance", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+
+    for (const readOnly of [true, false]) {
+      const request = createJiraRequester(createTestConfig({ readOnly }), fetchMock);
+      for (const entry of REMOVED_JIRA_ENDPOINTS) {
+        await expect(request({ method: entry.method, path: entry.path })).rejects.toThrow(
+          new RegExp(`Deprecated Jira endpoint blocked.*${entry.replacement.replace("/", "\\/")}`),
+        );
+      }
+    }
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("ensures no path in SAFE_READ_ONLY_POST_PATHS is removed or marked deprecated in bundled Platform spec", () => {
+    const spec = loadJiraSpec(["platform"]);
+
+    for (const path of SAFE_READ_ONLY_POST_PATHS) {
+      expect(isRemovedJiraEndpoint("POST", path)).toBe(false);
+      const pathItem = spec.paths[path] as Record<string, unknown> | undefined;
+      const postOp = pathItem?.post as Record<string, unknown> | undefined;
+      expect(postOp?.deprecated).not.toBe(true);
+    }
   });
 
   it("normalizes JSM errorMessage and plain-text errors and honors maxRetries=0", async () => {

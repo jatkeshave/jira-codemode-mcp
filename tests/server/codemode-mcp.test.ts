@@ -272,4 +272,27 @@ describe("createJiraMcpServer", () => {
     expect(blocked.isError).toBe(true);
     expect(extractTextContent(blocked)).toMatch(/read-only/i);
   });
+
+  it("blocks removed /rest/api/3/expression/eval inside execute with replacement guidance without calling fetch", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = await connectClient(createTestConfig({ readOnly: false }), fetchMock);
+
+    const blocked = await client.callTool({
+      name: "execute",
+      arguments: {
+        code: `async () => {
+          return await codemode.request({
+            method: "POST",
+            path: "/rest/api/3/expression/eval",
+            body: { expression: "1+1" },
+          });
+        }`,
+      },
+    });
+
+    expect(blocked.isError).toBe(true);
+    expect(extractTextContent(blocked)).toContain("Deprecated Jira endpoint blocked");
+    expect(extractTextContent(blocked)).toContain("POST /rest/api/3/expression/evaluate");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

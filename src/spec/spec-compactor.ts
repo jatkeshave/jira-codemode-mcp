@@ -1,3 +1,5 @@
+import { isRemovedJiraEndpoint } from "../jira/deprecated-endpoints.js";
+
 export type JiraSpecId = "platform" | "agile" | "jsm";
 
 export type OpenApiDocument = Record<string, unknown> & {
@@ -195,6 +197,26 @@ function prefixSecurityRequirements(
   });
 }
 
+function stripRemovedPathOperations(
+  pathKey: string,
+  pathItem: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  const filtered: Record<string, unknown> = {};
+  let operationCount = 0;
+
+  for (const [key, value] of Object.entries(pathItem)) {
+    if (HTTP_METHODS.has(key.toLowerCase())) {
+      if (isRemovedJiraEndpoint(key, pathKey)) {
+        continue;
+      }
+      operationCount += 1;
+    }
+    filtered[key] = value;
+  }
+
+  return operationCount > 0 ? filtered : undefined;
+}
+
 function namespacePaths(
   rawPaths: Record<string, unknown>,
   serverBasePath: string,
@@ -213,6 +235,10 @@ function namespacePaths(
     for (const [key, value] of Object.entries(rawPathItem)) {
       if (!HTTP_METHODS.has(key.toLowerCase()) || !isPlainRecord(value)) {
         updatedPathItem[key] = value;
+        continue;
+      }
+
+      if (isRemovedJiraEndpoint(key, pathKey)) {
         continue;
       }
 
@@ -235,7 +261,10 @@ function namespacePaths(
       updatedPathItem[key] = nextOp;
     }
 
-    result[pathKey] = updatedPathItem;
+    const filtered = stripRemovedPathOperations(pathKey, updatedPathItem);
+    if (filtered !== undefined) {
+      result[pathKey] = filtered;
+    }
   }
 
   return result;
@@ -377,12 +406,20 @@ function mergePaths(specs: readonly OpenApiDocument[]): Record<string, unknown> 
       continue;
     }
     for (const [pathKey, pathItem] of Object.entries(spec.paths)) {
-      const existing = Object.hasOwn(mergedPaths, pathKey) ? mergedPaths[pathKey] : undefined;
-      if (isPlainRecord(existing) && isPlainRecord(pathItem)) {
-        mergedPaths[pathKey] = { ...existing, ...pathItem };
+      if (!isPlainRecord(pathItem)) {
+        mergedPaths[pathKey] = pathItem;
         continue;
       }
-      mergedPaths[pathKey] = pathItem;
+      const cleaned = stripRemovedPathOperations(pathKey, pathItem);
+      if (cleaned === undefined) {
+        continue;
+      }
+      const existing = Object.hasOwn(mergedPaths, pathKey) ? mergedPaths[pathKey] : undefined;
+      if (isPlainRecord(existing)) {
+        mergedPaths[pathKey] = { ...existing, ...cleaned };
+        continue;
+      }
+      mergedPaths[pathKey] = cleaned;
     }
   }
 

@@ -1,12 +1,15 @@
 import { buildAuthHeaders, resolveJiraOrigin } from "./auth.js";
 import type { JiraAuthConfig, JiraConfig } from "./config.js";
+import { assertEndpointNotDeprecated } from "./deprecated-endpoints.js";
 
 export const SAFE_READ_ONLY_POST_PATHS: ReadonlySet<string> = new Set([
   "/rest/api/3/search/jql",
   "/rest/api/3/search/id",
+  "/rest/api/3/search/approximate-count",
   "/rest/api/3/jql/parse",
   "/rest/api/3/jql/match",
-  "/rest/api/3/expression/eval",
+  "/rest/api/3/expression/evaluate",
+  "/rest/api/3/expression/analyse",
 ]);
 
 const ALLOWED_HTTP_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]);
@@ -377,6 +380,7 @@ export function createJiraRequester(
     const method = normalizeMethod(options.method);
     const validatedPath = extractValidatedPath(options.path);
 
+    assertEndpointNotDeprecated(method, validatedPath.normalizedEndpointPath);
     assertReadOnlyAllowed(config.readOnly, method, validatedPath.normalizedEndpointPath);
     const targetUrl = resolveTargetUrl(baseOrigin, validatedPath, options.query);
 

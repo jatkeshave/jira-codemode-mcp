@@ -374,7 +374,8 @@ See the [Cloudflare Workers Deployment wiki page](https://github.com/jatkeshave/
 
 - **Node 22+ `--permission` Sandbox (`NodeSandboxExecutor`)**: Untrusted Code Mode scripts execute in a child process with `env: {}`, restricted read-only FS scope, zero write/child-process/worker permissions, heap cap, `fetch`/`WebSocket` removed, and a fresh `vm.createContext` compartment killed via `SIGKILL` on timeout.
 - **SSRF Origin Locking**: `createJiraRequester` rejects absolute URLs, `//`, backslashes, control characters, and `..` traversal before calling `fetch`, keeping all requests locked to `resolveJiraOrigin(config.auth)`.
-- **Safe Read-Only Mode (`--read-only` / `JIRA_READ_ONLY=true`)**: Blocks all mutating methods (`PUT`, `PATCH`, `DELETE`, mutating `POST`) while allowing `GET`, `HEAD`, and Jira Cloud v3's read-only `POST` endpoints (`/rest/api/3/search/jql`, `/rest/api/3/search/id`, `/rest/api/3/jql/parse`, `/rest/api/3/jql/match`, `/rest/api/3/expression/eval`).
+- **Safe Read-Only Mode (`--read-only` / `JIRA_READ_ONLY=true`)**: Blocks all mutating methods (`PUT`, `PATCH`, `DELETE`, mutating `POST`) while allowing `GET`, `HEAD`, and Jira Cloud v3's active read-only `POST` endpoints (`/rest/api/3/search/jql`, `/rest/api/3/search/id`, `/rest/api/3/search/approximate-count`, `/rest/api/3/jql/parse`, `/rest/api/3/jql/match`, `/rest/api/3/expression/evaluate`, `/rest/api/3/expression/analyse`).
+- **Removed-Endpoint Enforcement**: Blocks removed Jira Cloud endpoints (`GET/POST /rest/api/3/search`, `POST /rest/api/3/expression/eval`, `CHANGE-2046`) before network I/O with replacement guidance, and strips them from the OpenAPI spec exposed by `search`.
 - **MCP `stdio` Purity**: All server diagnostics write strictly to `stderr` so JSON-RPC frames on `stdout` stay uncorrupted.
 
 ---

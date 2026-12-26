@@ -30,6 +30,13 @@ export {
   loadEnvIfPresent,
   parseJiraConfig,
 } from "./jira/config.js";
+export {
+  assertEndpointNotDeprecated,
+  findRemovedJiraEndpoint,
+  isRemovedJiraEndpoint,
+  REMOVED_JIRA_ENDPOINTS,
+  type RemovedJiraEndpoint,
+} from "./jira/deprecated-endpoints.js";
 export { createJiraMcpServer } from "./server/create-server.js";
 export { JIRA_CODEMODE_INSTRUCTIONS } from "./server/instructions.js";
 export { DEFAULT_ENABLED_SPECS, loadJiraSpec, resolveSpecsDir } from "./spec/load-spec.js";

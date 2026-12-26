@@ -27,18 +27,22 @@ When deployed via `src/worker.ts`, `@cloudflare/codemode`'s `DynamicWorkerExecut
 - Percent-decodes each segment and blocks `.`, `..`, and nested `/` or `\` segments so path traversal cannot escape `resolveJiraOrigin(config.auth)`.
 - Preserves any configured base path prefix (such as `https://api.atlassian.com/ex/jira/<cloudId>`) cleanly.
 
-## 3. Read-Only Mode (`--read-only` / `JIRA_READ_ONLY=true`)
+## 3. Read-Only Mode (`--read-only` / `JIRA_READ_ONLY=true`) & Deprecated-Endpoint Guard
+
+Removed Jira Cloud endpoints (`GET/POST /rest/api/3/search` and `POST /rest/api/3/expression/eval`, Atlassian `CHANGE-2046`) are blocked in **all** modes before network I/O with explicit replacement guidance, and stripped from compacted/merged OpenAPI specs returned by `search`.
 
 When read-only mode is enabled:
 
-- `GET` and `HEAD` requests are allowed.
+- `GET` and `HEAD` requests are allowed (except removed endpoints).
 - `PUT`, `PATCH`, `DELETE`, and mutating `POST` requests are rejected before network I/O.
-- Five non-mutating `POST` endpoints are explicitly allowlisted in `SAFE_READ_ONLY_POST_PATHS`:
+- Seven non-mutating `POST` endpoints are explicitly allowlisted in `SAFE_READ_ONLY_POST_PATHS`:
   - `/rest/api/3/search/jql`
   - `/rest/api/3/search/id`
+  - `/rest/api/3/search/approximate-count`
   - `/rest/api/3/jql/parse`
   - `/rest/api/3/jql/match`
-  - `/rest/api/3/expression/eval`
+  - `/rest/api/3/expression/evaluate`
+  - `/rest/api/3/expression/analyse`
 
 ## 4. `stdio` Transport Purity & Package Hygiene
 

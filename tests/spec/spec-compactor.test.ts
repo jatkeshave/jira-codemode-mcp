@@ -315,6 +315,39 @@ describe("compactAndNamespaceSpec and mergeJiraSpecs", () => {
 
     expect(JSON.stringify(raw)).toBe(snapshot);
   });
+
+  it("strips removed Jira endpoints during compaction and prunes empty paths while keeping active replacements", () => {
+    const mockSpec: OpenApiDocument = {
+      openapi: "3.0.1",
+      info: { title: "Deprecated Filter Test", version: "1.0.0" },
+      paths: {
+        "/rest/api/3/search": {
+          get: { tags: ["Search"], summary: "Removed GET search", deprecated: true },
+          post: { tags: ["Search"], summary: "Removed POST search", deprecated: true },
+        },
+        "/rest/api/3/expression/eval": {
+          post: { tags: ["Expressions"], summary: "Removed eval", deprecated: true },
+        },
+        "/rest/api/3/search/jql": {
+          post: { tags: ["Search"], summary: "Active enhanced search" },
+        },
+        "/rest/api/3/expression/evaluate": {
+          post: { tags: ["Expressions"], summary: "Active expression evaluate" },
+        },
+      },
+    };
+
+    const compacted = compactAndNamespaceSpec(mockSpec, {
+      specId: "platform",
+      schemaPrefix: "",
+      tagPrefix: "[Platform]",
+    });
+
+    expect(compacted.paths).not.toHaveProperty("/rest/api/3/search");
+    expect(compacted.paths).not.toHaveProperty("/rest/api/3/expression/eval");
+    expect(compacted.paths).toHaveProperty("/rest/api/3/search/jql");
+    expect(compacted.paths).toHaveProperty("/rest/api/3/expression/evaluate");
+  });
 });
 
 describe("loadJiraSpec", () => {
@@ -345,7 +378,13 @@ describe("loadJiraSpec", () => {
 
     expect(endpointCount).toBeGreaterThan(600);
     expect(spec.paths).toHaveProperty("/rest/api/3/search/jql");
+    expect(spec.paths).toHaveProperty("/rest/api/3/search/approximate-count");
+    expect(spec.paths).toHaveProperty("/rest/api/3/expression/evaluate");
+    expect(spec.paths).toHaveProperty("/rest/api/3/expression/analyse");
+    expect(spec.paths).not.toHaveProperty("/rest/api/3/search");
+    expect(spec.paths).not.toHaveProperty("/rest/api/3/expression/eval");
     expect(spec.paths).toHaveProperty("/rest/agile/1.0/board");
+    expect(spec.paths).toHaveProperty("/rest/agile/1.0/sprint/{sprintId}/issue");
     expect(spec.paths).toHaveProperty("/rest/servicedeskapi/servicedesk");
 
     const schemaNames = Object.keys(spec.components?.schemas ?? {});
