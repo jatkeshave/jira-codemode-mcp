@@ -42,7 +42,7 @@ jobs:
         run: pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build
 
       - name: Create Pull Request if specs changed
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "chore(spec): sync Jira Cloud OAS3 specifications"
