@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag (e.g. v0.2.2) to publish without creating a new release"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -17,48 +22,71 @@ jobs:
     steps:
       - name: Run Release Please
         id: release
+        if: github.event_name != 'workflow_dispatch' || inputs.tag == ''
         uses: googleapis/release-please-action@v4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+      - name: Resolve publish target
+        id: publish
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RELEASE_CREATED: ${{ steps.release.outputs.release_created }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_TAG" ]; then
+            if [[ ! "$INPUT_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Invalid release tag format: $INPUT_TAG (expected vX.Y.Z)" >&2
+              exit 1
+            fi
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+            echo "tag_name=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+          elif [ "$RELEASE_CREATED" = "true" ]; then
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+            echo "tag_name=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout release tag
-        if: steps.release.outputs.release_created == 'true'
+        if: steps.publish.outputs.should_publish == 'true'
         uses: actions/checkout@v4
         with:
-          ref: ${{ steps.release.outputs.tag_name }}
+          ref: refs/tags/${{ steps.publish.outputs.tag_name }}
 
       - name: Setup pnpm
-        if: steps.release.outputs.release_created == 'true'
+        if: steps.publish.outputs.should_publish == 'true'
         uses: pnpm/action-setup@v4
         with:
           version: 12
 
       - name: Setup Node.js for OIDC Trusted Publishing
-        if: steps.release.outputs.release_created == 'true'
+        if: steps.publish.outputs.should_publish == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: "pnpm"
 
       - name: Install dependencies
-        if: steps.release.outputs.release_created == 'true'
+        if: steps.publish.outputs.should_publish == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Verify full release gate
-        if: steps.release.outputs.release_created == 'true'
+        if: steps.publish.outputs.should_publish == 'true'
         run: pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build && pnpm run test:pack && pnpm run validate:mcp
 
       - name: Publish package to npm with provenance
-        if: steps.release.outputs.release_created == 'true'
+        if: steps.publish.outputs.should_publish == 'true'
         run: pnpm publish --access public --provenance --no-git-checks
 
       - name: Authenticate with Official MCP Registry (GitHub OIDC)
-        if: steps.release.outputs.release_created == 'true'
+        if: steps.publish.outputs.should_publish == 'true'
         run: pnpm exec tsx scripts/mcp-registry.ts login github-oidc
 
       - name: Publish server.json to Official MCP Registry
-        if: steps.release.outputs.release_created == 'true'
+        if: steps.publish.outputs.should_publish == 'true'
         run: |
           for attempt in 1 2 3 4 5 6; do
             if pnpm exec tsx scripts/mcp-registry.ts publish server.json; then
