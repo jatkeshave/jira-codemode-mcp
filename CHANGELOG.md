@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/jatkeshave/jira-codemode-mcp/compare/v0.2.2...v0.2.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **jira:** block removed Jira endpoints and update read-only allowlist ([#32](https://github.com/jatkeshave/jira-codemode-mcp/issues/32)) ([a55b574](https://github.com/jatkeshave/jira-codemode-mcp/commit/a55b57476749c40622d7ddd6beac7e48c49e090a))
+
 ## [0.2.2](https://github.com/jatkeshave/jira-codemode-mcp/compare/v0.2.1...v0.2.2) (2026-12-26)
 
 
