@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 460" width="920" height="460" role="img" aria-labelledby="title desc">
+  <title id="title">Multi-Step Workflow Comparison: 16 Shared Jira Workflows</title>
+  <desc>Summary cards and per-workflow tool call chart comparing sooperset/mcp-atlassian v3.4.17 and jira-codemode-mcp v0.2.2 across 16 shared workflows.</desc>
+  <style>
+    .bg { fill: #ffffff; stroke: #e2e8f0; stroke-width: 1.5; }
+    .card { fill: #f8fafc; stroke: #e2e8f0; stroke-width: 1; }
+    .heading { font: 700 20px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #0f172a; }
+    .sub { font: 400 13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #475569; }
+    .kpi-label { font: 600 11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-val { font: 700 24px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #0d9488; }
+    .kpi-sub { font: 400 11.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #334155; }
+    .chart-title { font: 700 13.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #0f172a; }
+    .axis { font: 500 11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #475569; }
+    .axis-muted { font: 400 10.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #64748b; }
+    .grid { stroke: #e2e8f0; stroke-width: 1; }
+    .legend { font: 500 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #334155; }
+    .note { font: 400 11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #64748b; }
+  </style>
+
+  <rect class="bg" x="1" y="1" width="918" height="458" rx="14"/>
+
+  <text class="heading" x="32" y="40">16 Shared Multi-Step Workflows (W01–W15, W18)</text>
+  <text class="sub" x="32" y="61">Head-to-head live totals against project SCRUM: sooperset/mcp-atlassian v3.4.17 vs. jira-codemode-mcp v0.2.2.</text>
+
+  <!-- 4 KPI Cards -->
+  <rect class="card" x="32" y="78" width="204" height="84" rx="10"/>
+  <text class="kpi-label" x="48" y="100">MCP Tool Calls</text>
+  <text class="kpi-val" x="48" y="129">−78.7%</text>
+  <text class="kpi-sub" x="48" y="149">75 calls → 16 calls</text>
+
+  <rect class="card" x="249" y="78" width="204" height="84" rx="10"/>
+  <text class="kpi-label" x="265" y="100">Response Payload</text>
+  <text class="kpi-val" x="265" y="129">−96.6%</text>
+  <text class="kpi-sub" x="265" y="149">74,891 B → 2,558 B</text>
+
+  <rect class="card" x="466" y="78" width="204" height="84" rx="10"/>
+  <text class="kpi-label" x="482" y="100">Pure Tool I/O Tokens</text>
+  <text class="kpi-val" x="482" y="129">−75.6%</text>
+  <text class="kpi-sub" x="482" y="149">19,492 tok → 4,763 tok</text>
+
+  <rect class="card" x="683" y="78" width="205" height="84" rx="10"/>
+  <text class="kpi-label" x="699" y="100">Modeled Agent Input</text>
+  <text class="kpi-val" x="699" y="129">−98.1%</text>
+  <text class="kpi-sub" x="699" y="149">1.43M tok → 27.5k tok</text>
+
+  <!-- Per-workflow vertical bar chart: calls per workflow (max 13 -> height 170px, y=220..390) -->
+  <text class="chart-title" x="32" y="198">MCP Tool Calls (LLM Round-Trips) per Workflow</text>
+  <rect x="615" y="187" width="12" height="12" rx="3" fill="#475569"/>
+  <text class="legend" x="633" y="198">mcp-atlassian v3.4.17</text>
+  <rect x="778" y="187" width="12" height="12" rx="3" fill="#0d9488"/>
+  <text class="legend" x="796" y="198">jira-codemode-mcp</text>
+
+  <!-- Gridlines: y=390 is 0, 13.07 px per call -->
+  <line class="grid" x1="56" y1="390" x2="888" y2="390"/>
+  <line class="grid" x1="56" y1="325" x2="888" y2="325" stroke-dasharray="3 3"/>
+  <line class="grid" x1="56" y1="259" x2="888" y2="259" stroke-dasharray="3 3"/>
+  <line class="grid" x1="56" y1="220" x2="888" y2="220" stroke-dasharray="3 3"/>
+  <text class="axis-muted" x="48" y="394" text-anchor="end">0</text>
+  <text class="axis-muted" x="48" y="329" text-anchor="end">5</text>
+  <text class="axis-muted" x="48" y="263" text-anchor="end">10</text>
+  <text class="axis-muted" x="48" y="224" text-anchor="end">13</text>
+
+  <!-- 16 groups spaced by 51.5px starting at x=66 -->
+  <!-- W01: 3 vs 1 -->
+  <rect x="68" y="351" width="15" height="39" rx="3" fill="#475569"/><rect x="85" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="84" y="408" text-anchor="middle">W01</text>
+  <!-- W02: 5 vs 1 -->
+  <rect x="120" y="325" width="15" height="65" rx="3" fill="#475569"/><rect x="137" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="136" y="408" text-anchor="middle">W02</text>
+  <!-- W03: 5 vs 1 -->
+  <rect x="171" y="325" width="15" height="65" rx="3" fill="#475569"/><rect x="188" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="187" y="408" text-anchor="middle">W03</text>
+  <!-- W04: 13 vs 1 -->
+  <rect x="223" y="220" width="15" height="170" rx="3" fill="#475569"/><rect x="240" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis-muted" x="230" y="214" text-anchor="middle">13</text>
+  <text class="axis" x="239" y="408" text-anchor="middle">W04</text>
+  <!-- W05: 4 vs 1 -->
+  <rect x="274" y="338" width="15" height="52" rx="3" fill="#475569"/><rect x="291" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="290" y="408" text-anchor="middle">W05</text>
+  <!-- W06: 4 vs 1 -->
+  <rect x="326" y="338" width="15" height="52" rx="3" fill="#475569"/><rect x="343" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="342" y="408" text-anchor="middle">W06</text>
+  <!-- W07: 2 vs 1 -->
+  <rect x="377" y="364" width="15" height="26" rx="3" fill="#475569"/><rect x="394" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="393" y="408" text-anchor="middle">W07</text>
+  <!-- W08: 4 vs 1 -->
+  <rect x="429" y="338" width="15" height="52" rx="3" fill="#475569"/><rect x="446" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="445" y="408" text-anchor="middle">W08</text>
+  <!-- W09: 3 vs 1 -->
+  <rect x="480" y="351" width="15" height="39" rx="3" fill="#475569"/><rect x="497" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="496" y="408" text-anchor="middle">W09</text>
+  <!-- W10: 5 vs 1 -->
+  <rect x="532" y="325" width="15" height="65" rx="3" fill="#475569"/><rect x="549" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="548" y="408" text-anchor="middle">W10</text>
+  <!-- W11: 6 vs 1 -->
+  <rect x="583" y="312" width="15" height="78" rx="3" fill="#475569"/><rect x="600" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="599" y="408" text-anchor="middle">W11</text>
+  <!-- W12: 7 vs 1 -->
+  <rect x="635" y="298" width="15" height="92" rx="3" fill="#475569"/><rect x="652" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="651" y="408" text-anchor="middle">W12</text>
+  <!-- W13: 5 vs 1 -->
+  <rect x="686" y="325" width="15" height="65" rx="3" fill="#475569"/><rect x="703" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="702" y="408" text-anchor="middle">W13</text>
+  <!-- W14: 5 vs 1 -->
+  <rect x="738" y="325" width="15" height="65" rx="3" fill="#475569"/><rect x="755" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="754" y="408" text-anchor="middle">W14</text>
+  <!-- W15: 3 vs 1 -->
+  <rect x="789" y="351" width="15" height="39" rx="3" fill="#475569"/><rect x="806" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="805" y="408" text-anchor="middle">W15</text>
+  <!-- W18: 1 vs 1 -->
+  <rect x="841" y="377" width="15" height="13" rx="3" fill="#475569"/><rect x="858" y="377" width="15" height="13" rx="3" fill="#0d9488"/>
+  <text class="axis" x="857" y="408" text-anchor="middle">W18</text>
+
+  <text class="note" x="32" y="438">Modeled Agent Input = calls × upfront_schema_tokens + ceil((req_bytes + res_bytes) / 4). W16 and W17 target endpoints absent from mcp-atlassian v3.4.17.</text>
+</svg>

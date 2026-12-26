@@ -7,7 +7,7 @@
 
 **Complete Jira Cloud OpenAPI 3.0 MCP server (Platform v3 + Software Agile + Jira Service Management) powered by Cloudflare Code Mode (`@cloudflare/codemode`).**
 
-Instead of flooding your LLM context window with hundreds of individual MCP tool schemas (~300,000+ tokens), `jira-codemode-mcp` exposes **811 Jira Cloud operations across 562 paths** behind just **two progressive-discovery tools** (`search` and `execute`, ~1,000 tokens total).
+Instead of flooding your LLM context window with hundreds of individual MCP tool schemas (~300,000+ tokens), `jira-codemode-mcp` exposes **812 Jira Cloud operations across 563 paths** behind just **two progressive-discovery tools** (`search` and `execute`, ~1,423 tokens total).
 
 ---
 
@@ -27,12 +27,30 @@ Bundled, compacted, and schema-namespaced from official Atlassian OpenAPI 3.0 sp
 
 | Spec ID    | Product                                                   | Paths   | Endpoints | Schemas   | Schema Prefix  | Tag Prefix   |
 | ---------- | --------------------------------------------------------- | ------- | --------- | --------- | -------------- | ------------ |
-| `platform` | Jira Cloud Platform REST API v3 (`/rest/api/3`)           | 434     | 631       | 1,038     | _(unprefixed)_ | `[Platform]` |
+| `platform` | Jira Cloud Platform REST API v3 (`/rest/api/3`)           | 435     | 632       | 1,038     | _(unprefixed)_ | `[Platform]` |
 | `agile`    | Jira Software Agile REST API (`/rest/agile/1.0`)          | 78      | 105       | 66        | `Agile_`       | `[Agile]`    |
 | `jsm`      | Jira Service Management REST API (`/rest/servicedeskapi`) | 50      | 75        | 117       | `Jsm_`         | `[JSM]`      |
-| **Total**  | **All 3 specs (`platform,agile,jsm`)**                    | **562** | **811**   | **1,221** | —              | —            |
+| **Total**  | **All 3 specs (`platform,agile,jsm`)**                    | **563** | **812**   | **1,221** | —              | —            |
 
 Overlapping schemas (`IssueBean`, `ErrorCollection`, `UserBean`, `PageBean`) are isolated by prefixing Agile (`Agile_*`) and JSM (`Jsm_*`) component definitions and `#/components/...` `$ref` pointers while preserving circular `$ref` structures (ADF nodes, nested beans) for `@cloudflare/codemode`.
+
+---
+
+## Benchmarks
+
+Live tests on a Jira Cloud site (20 one-to-one parity checks + 18 multi-step workflows, benchmarked 2026-12-26) compared `@jatkeshave/jira-codemode-mcp@0.2.2` against `sooperset/mcp-atlassian@3.4.17` and Atlassian Official Remote MCP `v2/mcp` (schema measurement):
+
+| Metric                                |                                                      Baseline | `jira-codemode-mcp@0.2.2` |              Change |
+| :------------------------------------ | ------------------------------------------------------------: | ------------------------: | ------------------: |
+| Upfront `tools/list` schema           | 18,761 tok (`mcp-atlassian` full) / 22,641 tok (Atlassian v2) |   **1,423 tok (2 tools)** | **−92.4% / −93.7%** |
+| Tool calls across 16 shared workflows |                                                      75 calls |              **16 calls** |          **−78.7%** |
+| Wall-clock time (no LLM think time)   |                                                        44.1 s |                **25.0 s** |          **−43.2%** |
+| Response bytes across 16 workflows    |                                                      74,891 B |               **2,558 B** |          **−96.6%** |
+| Modeled agent input tokens            |                                                     1,426,567 |                **27,531** |          **−98.1%** |
+
+![Upfront MCP Context Overhead](./docs/assets/benchmark-upfront-context.svg)
+
+See [`docs/BENCHMARKS.md`](./docs/BENCHMARKS.md) for the full methodology, SVG charts, single-call latency trade-offs (`+103 ms` median sandbox overhead on isolated reads), parity table (`P01`–`P20`), and workflow breakdown (`W01`–`W18`).
 
 ---
 
