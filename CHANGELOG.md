@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/jatkeshave/jira-codemode-mcp/compare/v0.2.1...v0.2.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **ci:** remove registry-url from release workflow for OIDC publishing ([7ea9770](https://github.com/jatkeshave/jira-codemode-mcp/commit/7ea9770fef1f03baae41c6d7ed3f141b4f9aab7d))
+
 ## [0.2.1](https://github.com/jatkeshave/jira-codemode-mcp/compare/v0.2.0...v0.2.1) (2026-12-25)
 
 
