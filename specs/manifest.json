@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-12T18:36:49.682Z",
-  "totalEndpoints": 811,
+  "updatedAt": "2026-12-26T07:45:29.287Z",
+  "totalEndpoints": 812,
   "specs": {
     "platform": {
       "id": "platform",
@@ -9,12 +9,12 @@
       "schemaPrefix": "",
       "tagPrefix": "[Platform]",
       "openapi": "3.0.1",
-      "version": "1001.0.0-SNAPSHOT-3a6bfb9ad46b0eafc8a6203b2f1951b8dc56e9f1",
-      "paths": 434,
-      "endpoints": 631,
-      "schemas": 1038,
-      "bytes": 2139445,
-      "sha256": "59fda7879bba1ced849a56efd72dbd1596c4ab91681dacde2a362a6792329c22"
+      "version": "1001.0.0-SNAPSHOT-b645a4b125af27868e93be51f0205cb9f3c1026d",
+      "paths": 435,
+      "endpoints": 632,
+      "schemas": 1048,
+      "bytes": 2149627,
+      "sha256": "4c0b2b33054fd7a3136c1a39b376231c5de7aa1beca2d55ffbec0be8dda850b7"
     },
     "agile": {
       "id": "agile",
@@ -37,12 +37,12 @@
       "schemaPrefix": "Jsm_",
       "tagPrefix": "[JSM]",
       "openapi": "3.0.1",
-      "version": "1001.0.0-SNAPSHOT-3a6bfb9ad46b0eafc8a6203b2f1951b8dc56e9f1",
+      "version": "1001.0.0-SNAPSHOT-b645a4b125af27868e93be51f0205cb9f3c1026d",
       "paths": 50,
       "endpoints": 75,
       "schemas": 117,
       "bytes": 319662,
-      "sha256": "b92987be9fb017df662f8677c38318f293a7ec81ee1ca8ddc4e0706ef73543eb"
+      "sha256": "61b065b8d636c3af5c026daa4c2a942ab2c0f28239be8cb1ea3f1c9afb3ea6fa"
     }
   }
 }
