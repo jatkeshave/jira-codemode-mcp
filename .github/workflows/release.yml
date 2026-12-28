@@ -79,23 +79,17 @@ jobs:
           fi
 
   release-smoke:
-    name: Release Tag Smoke (${{ matrix.os }} / Node ${{ matrix.node }})
+    name: Release Tag Smoke (ubuntu-latest / Node ${{ matrix.node }})
     needs: release-please
     if: needs.release-please.outputs.should_publish == 'true'
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            node: "24"
-          - os: macos-latest
-            node: "22"
-          - os: windows-latest
-            node: "22"
+        node: ["22", "24"]
     steps:
       - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -110,8 +104,8 @@ jobs:
           cache: "false"
           install: "true"
 
-      - name: Run full release gate (Linux)
-        if: runner.os == 'Linux'
+      - name: Run full release gate (Node 24)
+        if: matrix.node == '24'
         run: |
           set -euo pipefail
           pnpm run lint
@@ -124,8 +118,8 @@ jobs:
           pnpm run validate:mcp
           pnpm exec wrangler deploy --dry-run
 
-      - name: Build and verify packed npx and pnx CLI (macOS / Windows)
-        if: runner.os != 'Linux'
+      - name: Build and verify packed npx and pnx CLI (Node 22)
+        if: matrix.node == '22'
         run: pnpm run build && pnpm run test:pack
 
   publish:

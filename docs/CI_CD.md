@@ -30,7 +30,7 @@ flowchart TD
     CIC --> HYG["hygiene (secrets, STE100, actionlint, zizmor)"]
     CIC --> QUAL["quality (lint, typecheck, coverage, build, skill, pack, mcp, wrangler dry-run)"]
     CIC --> DOCK["docker-build (build, smoke, Trivy scan)"]
-    QUAL --> XPLAT["cross-platform-smoke (ubuntu/24 on PR; 3-OS on main/schedule/dispatch)"]
+    QUAL --> XPLAT["packed-cli-smoke (ubuntu-latest / Node 24)"]
     HYG --> CIGATE["ci-gate (required check)"]
     QUAL --> CIGATE
     DOCK --> CIGATE
@@ -58,7 +58,7 @@ flowchart LR
     RPR --> MERGE["Maintainer merges Release PR"]
     MERGE --> TAG["Tag vX.Y.Z created"]
     DISPATCH["workflow_dispatch (tag: vX.Y.Z)"] --> SMOKE
-    TAG --> SMOKE["Stage 2: release-smoke (ubuntu/24, macos/22, windows/22, no cache)"]
+    TAG --> SMOKE["Stage 2: release-smoke (ubuntu-latest / Node 22 & 24, no cache)"]
     SMOKE --> PUB["Stage 3: publish (environment: release, id-token: write, no cache)"]
     PUB --> NPM["npm publish --provenance (OIDC)"]
     PUB --> MCP["MCP Registry github-oidc (6x15s retry)"]
@@ -71,7 +71,7 @@ Weekly jobs audit code, dependencies, specs, and ADF schemas. Automated spec and
 ```mermaid
 flowchart LR
     MON4["Monday 04:00 UTC"] --> SEC["security.yml (CodeQL, audit, zizmor)"]
-    MON5["Monday 05:00 UTC"] --> CI["ci.yml (full 3-OS matrix)"]
+    MON5["Monday 05:00 UTC"] --> CI["ci.yml (full Linux Node 22 & 24)"]
     MON6["Monday 06:00 UTC"] --> SPEC["sync-jira-spec.yml (App token)"]
     MON7["Monday 07:00 UTC"] --> ADF["sync-adf-schema.yml (App token, hash-gated)"]
     WEEK["Weekly"] --> DEP["dependabot.yml (npm, actions, docker, 7-day cooldown)"]
@@ -89,16 +89,16 @@ flowchart LR
 
 ### Workflow Inventory
 
-All six workflows run on GitHub-hosted runners and live in `.github/workflows/`. Standard `macos-latest` (`arm64`) runners are free and unlimited on public repositories; we scope `macos-latest` and `windows-latest` to `main` pushes, weekly schedules, `workflow_dispatch`, and every `release.yml` pre-publish gate to avoid shared-pool queue timeouts on PRs.
+All six workflows run on GitHub-hosted `ubuntu-latest` runners and live in `.github/workflows/`. Because the package is pure JavaScript/TypeScript with no native addons or OS-specific runtime branches, smoke checks run on Linux across Node 22 and Node 24 to avoid macOS runner capacity queue timeouts.
 
-| Workflow                       | File                                                                                | Triggers and Schedules                                                           | Concurrency                                                       | Runner and Node                                                                                                                                                           | Job Timeouts                                                                                                            |
-| ------------------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **CI**                         | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)                           | `push: [main]`, `pull_request: [main]`, `cron: "0 5 * * 1"`, `workflow_dispatch` | `ci-${{ github.ref }}` (`cancel-in-progress` except `main`)       | `ubuntu-latest` (Node 22 in `quality`, Node 24 in `cross-platform-smoke`); adds `macos-latest` (Node 22) and `windows-latest` (Node 22) on `main`, schedule, and dispatch | `changes`: 5m, `hygiene`: 5m, `quality`: 15m, `docker-build`: 10m, `cross-platform-smoke`: 20m, `ci-gate`: 5m           |
-| **Security**                   | [`.github/workflows/security.yml`](../.github/workflows/security.yml)               | `push: [main]`, `pull_request: [main]`, `cron: "0 4 * * 1"`, `workflow_dispatch` | `security-${{ github.ref }}` (`cancel-in-progress` except `main`) | `ubuntu-latest` (Node 22 in `supply-chain` via composite action)                                                                                                          | `changes`: 5m, `codeql`: 20m, `supply-chain`: 15m, `dependency-review`: 10m, `workflow-audit`: 10m, `security-gate`: 5m |
-| **Release**                    | [`.github/workflows/release.yml`](../.github/workflows/release.yml)                 | `push: [main]`, `workflow_dispatch` (`tag` input)                                | `release` (`cancel-in-progress: false`)                           | `ubuntu-latest` (Node 24); `release-smoke` runs `ubuntu/24`, `macos/22`, `windows/22`                                                                                     | `release-please`: 10m, `release-smoke`: 20m, `publish`: 15m                                                             |
-| **Sync Jira Cloud OAS3 Specs** | [`.github/workflows/sync-jira-spec.yml`](../.github/workflows/sync-jira-spec.yml)   | `cron: "0 6 * * 1"`, `workflow_dispatch`                                         | `sync-jira-spec`                                                  | `ubuntu-latest`                                                                                                                                                           | `sync-spec`: 15m                                                                                                        |
-| **Sync ADF v1 JSON Schema**    | [`.github/workflows/sync-adf-schema.yml`](../.github/workflows/sync-adf-schema.yml) | `cron: "0 7 * * 1"`, `workflow_dispatch`                                         | `sync-adf-schema`                                                 | `ubuntu-latest`                                                                                                                                                           | `sync-adf`: 15m                                                                                                         |
-| **Sync GitHub Wiki**           | [`.github/workflows/sync-wiki.yml`](../.github/workflows/sync-wiki.yml)             | `push: [main]` on `wiki/**` or `scripts/push-wiki.ts`, `workflow_dispatch`       | `sync-wiki-${{ github.ref }}` (`cancel-in-progress: false`)       | `ubuntu-latest` (Node 24 direct, no `pnpm install`)                                                                                                                       | `sync-wiki`: 10m                                                                                                        |
+| Workflow                       | File                                                                                | Triggers and Schedules                                                           | Concurrency                                                       | Runner and Node                                                                 | Job Timeouts                                                                                                            |
+| ------------------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **CI**                         | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)                           | `push: [main]`, `pull_request: [main]`, `cron: "0 5 * * 1"`, `workflow_dispatch` | `ci-${{ github.ref }}` (`cancel-in-progress` except `main`)       | `ubuntu-latest` (Node 22 in `quality`, Node 24 in `packed-cli-smoke`)           | `changes`: 5m, `hygiene`: 5m, `quality`: 15m, `docker-build`: 10m, `packed-cli-smoke`: 20m, `ci-gate`: 5m               |
+| **Security**                   | [`.github/workflows/security.yml`](../.github/workflows/security.yml)               | `push: [main]`, `pull_request: [main]`, `cron: "0 4 * * 1"`, `workflow_dispatch` | `security-${{ github.ref }}` (`cancel-in-progress` except `main`) | `ubuntu-latest` (Node 22 in `supply-chain` via composite action)                | `changes`: 5m, `codeql`: 20m, `supply-chain`: 15m, `dependency-review`: 10m, `workflow-audit`: 10m, `security-gate`: 5m |
+| **Release**                    | [`.github/workflows/release.yml`](../.github/workflows/release.yml)                 | `push: [main]`, `workflow_dispatch` (`tag` input)                                | `release` (`cancel-in-progress: false`)                           | `ubuntu-latest` (Node 24); `release-smoke` runs `ubuntu-latest` on Node 22 & 24 | `release-please`: 10m, `release-smoke`: 20m, `publish`: 15m                                                             |
+| **Sync Jira Cloud OAS3 Specs** | [`.github/workflows/sync-jira-spec.yml`](../.github/workflows/sync-jira-spec.yml)   | `cron: "0 6 * * 1"`, `workflow_dispatch`                                         | `sync-jira-spec`                                                  | `ubuntu-latest`                                                                 | `sync-spec`: 15m                                                                                                        |
+| **Sync ADF v1 JSON Schema**    | [`.github/workflows/sync-adf-schema.yml`](../.github/workflows/sync-adf-schema.yml) | `cron: "0 7 * * 1"`, `workflow_dispatch`                                         | `sync-adf-schema`                                                 | `ubuntu-latest`                                                                 | `sync-adf`: 15m                                                                                                         |
+| **Sync GitHub Wiki**           | [`.github/workflows/sync-wiki.yml`](../.github/workflows/sync-wiki.yml)             | `push: [main]` on `wiki/**` or `scripts/push-wiki.ts`, `workflow_dispatch`       | `sync-wiki-${{ github.ref }}` (`cancel-in-progress: false`)       | `ubuntu-latest` (Node 24 direct, no `pnpm install`)                             | `sync-wiki`: 10m                                                                                                        |
 
 Shared building blocks:
 
@@ -112,20 +112,20 @@ Shared building blocks:
 
 Every workflow sets top-level `permissions: {}`. Jobs grant only the permissions listed below.
 
-| Workflow              | Top-Level | Job                                                                     | Job Permissions                                             | Notes                                                                                             |
-| --------------------- | --------- | ----------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `ci.yml`              | `{}`      | `changes`, `hygiene`, `quality`, `docker-build`, `cross-platform-smoke` | `contents: read`                                            | `persist-credentials: false` on checkout                                                          |
-| `ci.yml`              | `{}`      | `ci-gate`                                                               | `{}`                                                        | Aggregates `changes`, `hygiene`, `quality`, `docker-build`, and `cross-platform-smoke`            |
-| `security.yml`        | `{}`      | `changes`, `supply-chain`, `dependency-review`                          | `contents: read`                                            | `dependency-review` omits `comment-summary-in-pr` so fork PRs pass without `pull-requests: write` |
-| `security.yml`        | `{}`      | `codeql`                                                                | `actions: read`, `contents: read`, `security-events: write` | Uploads CodeQL SARIF                                                                              |
-| `security.yml`        | `{}`      | `workflow-audit`                                                        | `contents: read`, `security-events: write`                  | Uploads `zizmor` SARIF on `push` / `schedule` / `workflow_dispatch`; annotations only on PRs      |
-| `security.yml`        | `{}`      | `security-gate`                                                         | `{}`                                                        | Aggregates `changes`, `codeql`, `supply-chain`, `dependency-review`, and `workflow-audit`         |
-| `release.yml`         | `{}`      | `release-please`                                                        | `{}`                                                        | Mints App token; holds no `id-token`                                                              |
-| `release.yml`         | `{}`      | `release-smoke`                                                         | `contents: read`                                            | 3-OS pre-publish gate, `cache: "false"`                                                           |
-| `release.yml`         | `{}`      | `publish`                                                               | `contents: read`, `id-token: write`                         | Runs in `environment: release`, `cache: "false"`                                                  |
-| `sync-jira-spec.yml`  | `{}`      | `sync-spec`                                                             | `contents: read`                                            | Pushes branch and opens PR via App token                                                          |
-| `sync-adf-schema.yml` | `{}`      | `sync-adf`                                                              | `contents: read`                                            | Pushes branch and opens PR via App token                                                          |
-| `sync-wiki.yml`       | `{}`      | `sync-wiki`                                                             | `contents: write`                                           | Passes `GITHUB_TOKEN` via `GIT_CONFIG_*` `http.extraheader`                                       |
+| Workflow              | Top-Level | Job                                                                 | Job Permissions                                             | Notes                                                                                             |
+| --------------------- | --------- | ------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `ci.yml`              | `{}`      | `changes`, `hygiene`, `quality`, `docker-build`, `packed-cli-smoke` | `contents: read`                                            | `persist-credentials: false` on checkout                                                          |
+| `ci.yml`              | `{}`      | `ci-gate`                                                           | `{}`                                                        | Aggregates `changes`, `hygiene`, `quality`, `docker-build`, and `packed-cli-smoke`                |
+| `security.yml`        | `{}`      | `changes`, `supply-chain`, `dependency-review`                      | `contents: read`                                            | `dependency-review` omits `comment-summary-in-pr` so fork PRs pass without `pull-requests: write` |
+| `security.yml`        | `{}`      | `codeql`                                                            | `actions: read`, `contents: read`, `security-events: write` | Uploads CodeQL SARIF                                                                              |
+| `security.yml`        | `{}`      | `workflow-audit`                                                    | `contents: read`, `security-events: write`                  | Uploads `zizmor` SARIF on `push` / `schedule` / `workflow_dispatch`; annotations only on PRs      |
+| `security.yml`        | `{}`      | `security-gate`                                                     | `{}`                                                        | Aggregates `changes`, `codeql`, `supply-chain`, `dependency-review`, and `workflow-audit`         |
+| `release.yml`         | `{}`      | `release-please`                                                    | `{}`                                                        | Mints App token; holds no `id-token`                                                              |
+| `release.yml`         | `{}`      | `release-smoke`                                                     | `contents: read`                                            | Linux (Node 22 & 24) pre-publish gate, `cache: "false"`                                           |
+| `release.yml`         | `{}`      | `publish`                                                           | `contents: read`, `id-token: write`                         | Runs in `environment: release`, `cache: "false"`                                                  |
+| `sync-jira-spec.yml`  | `{}`      | `sync-spec`                                                         | `contents: read`                                            | Pushes branch and opens PR via App token                                                          |
+| `sync-adf-schema.yml` | `{}`      | `sync-adf`                                                          | `contents: read`                                            | Pushes branch and opens PR via App token                                                          |
+| `sync-wiki.yml`       | `{}`      | `sync-wiki`                                                         | `contents: write`                                           | Passes `GITHUB_TOKEN` via `GIT_CONFIG_*` `http.extraheader`                                       |
 
 ### Authentication, Secrets, Variables, and OIDC Matrix
 
@@ -144,7 +144,7 @@ Every workflow sets top-level `permissions: {}`. Jobs grant only the permissions
 | Automation                    | File                                                  | Schedule         | Cooldown / Gate                                               | Labels / Branch                                     |
 | ----------------------------- | ----------------------------------------------------- | ---------------- | ------------------------------------------------------------- | --------------------------------------------------- |
 | Security scan                 | `.github/workflows/security.yml`                      | Monday 04:00 UTC | Full CodeQL, audit, and `zizmor` SARIF                        | N/A                                                 |
-| Full 3-OS CI                  | `.github/workflows/ci.yml`                            | Monday 05:00 UTC | Forces `code`, `docker`, `workflows` to `true`                | N/A                                                 |
+| Full Linux CI                 | `.github/workflows/ci.yml`                            | Monday 05:00 UTC | Forces `code`, `docker`, `workflows` to `true`                | N/A                                                 |
 | Jira OAS3 spec sync           | `.github/workflows/sync-jira-spec.yml`                | Monday 06:00 UTC | Runs `lint`, `typecheck`, `test`, `build` before PR           | `dependencies`, `openapi` (`chore/sync-jira-specs`) |
 | ADF v1 schema sync            | `.github/workflows/sync-adf-schema.yml`               | Monday 07:00 UTC | Content-hash gated; runs `lint`, `typecheck`, `test`, `build` | `dependencies`, `skills` (`chore/sync-adf-schema`)  |
 | Dependabot (`npm`)            | [`.github/dependabot.yml`](../.github/dependabot.yml) | Weekly           | `cooldown.default-days: 7`, limit 10 PRs                      | `dependencies` (`chore(deps)`)                      |
@@ -153,24 +153,24 @@ Every workflow sets top-level `permissions: {}`. Jobs grant only the permissions
 
 ### Quality-Gate Parity Matrix
 
-| Check                                                    | `.husky/` Hooks              | `ci.yml`                          | `security.yml`              | `release.yml` (`release-smoke`) | `sync-jira-spec.yml` | `sync-adf-schema.yml` |
-| -------------------------------------------------------- | ---------------------------- | --------------------------------- | --------------------------- | ------------------------------- | -------------------- | --------------------- |
-| Staged / tracked secrets (`.env`, `.dev.vars`, `.npmrc`) | `pre-commit`                 | `hygiene`                         | `supply-chain`              | —                               | —                    | —                     |
-| Conventional Commits (`commitlint`)                      | `commit-msg`                 | —                                 | —                           | —                               | —                    | —                     |
-| ASD-STE100 check (`AGENTS.md`, `skills/**/*.md`)         | Manual (`check:ste100`)      | `hygiene`                         | —                           | —                               | —                    | —                     |
-| `actionlint` (`v1.7.12`) + `zizmor` (`v0.9.2`)           | —                            | `hygiene`                         | `workflow-audit` (`zizmor`) | —                               | —                    | —                     |
-| Biome lint (`pnpm run lint`)                             | `pre-commit` (`lint-staged`) | `quality`                         | —                           | Linux leg                       | Yes                  | Yes                   |
-| TypeScript (`pnpm run typecheck`)                        | `pre-commit`                 | `quality`                         | —                           | Linux leg                       | Yes                  | Yes                   |
-| Vitest (`pnpm test` / `test:coverage`)                   | `pre-push` (`test`)          | `quality` (`test:coverage`)       | —                           | Linux leg (`test`)              | Yes (`test`)         | Yes (`test`)          |
-| Vite 8 build (`pnpm run build`)                          | —                            | `quality`                         | —                           | All 3 OSes                      | Yes                  | Yes                   |
-| Skill bundle diff (`build:skill`)                        | —                            | `quality`                         | —                           | Linux leg                       | —                    | Yes (via `sync:adf`)  |
-| Tarball check + `.npmrc` exclusion (`test:pack`)         | —                            | `quality`, `cross-platform-smoke` | —                           | All 3 OSes                      | —                    | —                     |
-| MCP `server.json` validation (`validate:mcp`)            | —                            | `quality`                         | —                           | Linux leg                       | —                    | —                     |
-| Worker bundle check (`wrangler deploy --dry-run`)        | —                            | `quality`                         | —                           | Linux leg                       | —                    | —                     |
-| Container build, smoke (`--version`), Trivy scan         | —                            | `docker-build`                    | —                           | —                               | —                    | —                     |
-| CodeQL (`javascript-typescript`)                         | —                            | —                                 | `codeql`                    | —                               | —                    | —                     |
-| `pnpm audit --audit-level=high`                          | —                            | —                                 | `supply-chain`              | —                               | —                    | —                     |
-| PR dependency diff (`dependency-review`)                 | —                            | —                                 | `dependency-review`         | —                               | —                    | —                     |
+| Check                                                    | `.husky/` Hooks              | `ci.yml`                      | `security.yml`              | `release.yml` (`release-smoke`) | `sync-jira-spec.yml` | `sync-adf-schema.yml` |
+| -------------------------------------------------------- | ---------------------------- | ----------------------------- | --------------------------- | ------------------------------- | -------------------- | --------------------- |
+| Staged / tracked secrets (`.env`, `.dev.vars`, `.npmrc`) | `pre-commit`                 | `hygiene`                     | `supply-chain`              | —                               | —                    | —                     |
+| Conventional Commits (`commitlint`)                      | `commit-msg`                 | —                             | —                           | —                               | —                    | —                     |
+| ASD-STE100 check (`AGENTS.md`, `skills/**/*.md`)         | Manual (`check:ste100`)      | `hygiene`                     | —                           | —                               | —                    | —                     |
+| `actionlint` (`v1.7.12`) + `zizmor` (`v0.9.2`)           | —                            | `hygiene`                     | `workflow-audit` (`zizmor`) | —                               | —                    | —                     |
+| Biome lint (`pnpm run lint`)                             | `pre-commit` (`lint-staged`) | `quality`                     | —                           | Node 24 leg                     | Yes                  | Yes                   |
+| TypeScript (`pnpm run typecheck`)                        | `pre-commit`                 | `quality`                     | —                           | Node 24 leg                     | Yes                  | Yes                   |
+| Vitest (`pnpm test` / `test:coverage`)                   | `pre-push` (`test`)          | `quality` (`test:coverage`)   | —                           | Node 24 leg (`test`)            | Yes (`test`)         | Yes (`test`)          |
+| Vite 8 build (`pnpm run build`)                          | —                            | `quality`                     | —                           | Node 22 & 24                    | Yes                  | Yes                   |
+| Skill bundle diff (`build:skill`)                        | —                            | `quality`                     | —                           | Node 24 leg                     | —                    | Yes (via `sync:adf`)  |
+| Tarball check + `.npmrc` exclusion (`test:pack`)         | —                            | `quality`, `packed-cli-smoke` | —                           | Node 22 & 24                    | —                    | —                     |
+| MCP `server.json` validation (`validate:mcp`)            | —                            | `quality`                     | —                           | Node 24 leg                     | —                    | —                     |
+| Worker bundle check (`wrangler deploy --dry-run`)        | —                            | `quality`                     | —                           | Node 24 leg                     | —                    | —                     |
+| Container build, smoke (`--version`), Trivy scan         | —                            | `docker-build`                | —                           | —                               | —                    | —                     |
+| CodeQL (`javascript-typescript`)                         | —                            | —                             | `codeql`                    | —                               | —                    | —                     |
+| `pnpm audit --audit-level=high`                          | —                            | —                             | `supply-chain`              | —                               | —                    | —                     |
+| PR dependency diff (`dependency-review`)                 | —                            | —                             | `dependency-review`         | —                               | —                    | —                     |
 
 ### Pinned GitHub Actions
 
@@ -229,7 +229,6 @@ act --action-offline-mode -W .github/workflows/ci.yml -j hygiene
 
 | Area                                     | Behavior under `act`                                                            | Workaround                                                                                                   |
 | ---------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| macOS / Windows matrices                 | Unsupported; `act` runs Linux containers only                                   | Verify 3-OS jobs on GitHub (`main` push or `release-smoke`)                                                  |
 | GitHub OIDC (`id-token: write`)          | Cannot mint OIDC tokens for npm or MCP Registry                                 | Run `pnpm run validate:mcp` locally; test publishing in `release.yml`                                        |
 | CodeQL SARIF upload                      | Cannot upload to GitHub Security tab                                            | Run `security.yml` on GitHub                                                                                 |
 | Security / container actions under `act` | `zizmor-action` and `trivy-action` are skipped when `env.ACT == 'true'`         | Run `docker build` / `docker run --rm jira-codemode-mcp:ci-test --version` locally; full scan runs on GitHub |
@@ -247,7 +246,7 @@ act --action-offline-mode -W .github/workflows/ci.yml -j hygiene
 2. Confirm `ci-gate` and `security-gate` pass, then merge to `main`.
 3. `release-please` runs with the `jira-codemode-ci-bot` App token and opens or updates the Release PR (`package.json`, `server.json`, `CHANGELOG.md`).
 4. Verify the Release PR passes `ci-gate` and `security-gate`.
-5. Merge the Release PR. Release Please creates tag `vX.Y.Z` and triggers `release-smoke` across Linux, macOS, and Windows (no cache).
+5. Merge the Release PR. Release Please creates tag `vX.Y.Z` and triggers `release-smoke` on Linux (Node 22 and Node 24, no cache).
 6. When `release-smoke` passes, `publish` runs inside `environment: release` (no cache), publishes to npm with `--provenance`, and publishes `server.json` to the Official MCP Registry.
 
 ### Re-publishing an Existing Tag
@@ -256,7 +255,7 @@ Use this when `publish` fails after Release Please already created the tag:
 
 1. Open **Actions -> Release -> Run workflow**.
 2. Set `tag` to the exact existing tag (must match `^v[0-9]+\.[0-9]+\.[0-9]+$`, for example `v0.2.3`).
-3. The workflow skips `release-please`, runs the 3-OS `release-smoke` gate on `refs/tags/v0.2.3`, and runs `publish`.
+3. The workflow skips `release-please`, runs the Linux (Node 22 & 24) `release-smoke` gate on `refs/tags/v0.2.3`, and runs `publish`.
 
 ### Rotating `RELEASE_BOT_PRIVATE_KEY`
 
