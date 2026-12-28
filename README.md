@@ -7,7 +7,7 @@
 
 **Complete Jira Cloud OpenAPI 3.0 MCP server (Platform v3 + Software Agile + Jira Service Management) powered by Cloudflare Code Mode (`@cloudflare/codemode`).**
 
-Instead of flooding your LLM context window with hundreds of individual MCP tool schemas (~300,000+ tokens), `jira-codemode-mcp` exposes **812 Jira Cloud operations across 563 paths** behind just **two progressive-discovery tools** (`search` and `execute`, ~1,423 tokens total).
+Instead of flooding your LLM context window with hundreds of individual MCP tool schemas (~300,000+ tokens), `jira-codemode-mcp` exposes **809 Jira Cloud operations across 561 paths** behind just **two progressive-discovery tools** (`search` and `execute`, ~1,423 tokens total).
 
 ---
 
@@ -27,10 +27,10 @@ Bundled, compacted, and schema-namespaced from official Atlassian OpenAPI 3.0 sp
 
 | Spec ID    | Product                                                   | Paths   | Endpoints | Schemas   | Schema Prefix  | Tag Prefix   |
 | ---------- | --------------------------------------------------------- | ------- | --------- | --------- | -------------- | ------------ |
-| `platform` | Jira Cloud Platform REST API v3 (`/rest/api/3`)           | 435     | 632       | 1,038     | _(unprefixed)_ | `[Platform]` |
+| `platform` | Jira Cloud Platform REST API v3 (`/rest/api/3`)           | 433     | 629       | 1,048     | _(unprefixed)_ | `[Platform]` |
 | `agile`    | Jira Software Agile REST API (`/rest/agile/1.0`)          | 78      | 105       | 66        | `Agile_`       | `[Agile]`    |
 | `jsm`      | Jira Service Management REST API (`/rest/servicedeskapi`) | 50      | 75        | 117       | `Jsm_`         | `[JSM]`      |
-| **Total**  | **All 3 specs (`platform,agile,jsm`)**                    | **563** | **812**   | **1,221** | —              | —            |
+| **Total**  | **All 3 specs (`platform,agile,jsm`)**                    | **561** | **809**   | **1,231** | —              | —            |
 
 Overlapping schemas (`IssueBean`, `ErrorCollection`, `UserBean`, `PageBean`) are isolated by prefixing Agile (`Agile_*`) and JSM (`Jsm_*`) component definitions and `#/components/...` `$ref` pointers while preserving circular `$ref` structures (ADF nodes, nested beans) for `@cloudflare/codemode`.
 

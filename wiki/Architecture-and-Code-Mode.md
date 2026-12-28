@@ -46,7 +46,7 @@ Embedding the entire Draft-04 `@atlaskit/adf-schema` (`full` stage, 84 definitio
 
 | Spec ID    | Endpoints | Paths | Schemas | Compacted Size | Schema Prefix | Tag Prefix   |
 | ---------- | --------- | ----- | ------- | -------------- | ------------- | ------------ |
-| `platform` | 631       | 434   | 1,038   | ~2.14 MB       | _(none)_      | `[Platform]` |
+| `platform` | 629       | 433   | 1,048   | ~2.13 MB       | _(none)_      | `[Platform]` |
 | `agile`    | 105       | 78    | 66      | ~616 KB        | `Agile_`      | `[Agile]`    |
 | `jsm`      | 75        | 50    | 117     | ~320 KB        | `Jsm_`        | `[JSM]`      |
 
