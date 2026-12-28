@@ -44,10 +44,16 @@
     "model-context-protocol",
     "jira",
     "jira-cloud",
+    "jira-software",
+    "jira-service-management",
+    "jira-agile",
+    "jql",
     "atlassian",
     "cloudflare",
     "codemode",
-    "openapi"
+    "openapi",
+    "claude",
+    "ai-agent"
   ],
   "scripts": {
     "build": "vite build",
