@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/jatkeshave/jira-codemode-mcp/compare/v0.2.4...v1.0.0) (2026-12-28)
+
+
+### Miscellaneous Chores
+
+* prepare v1.0.0 stable release ([b4ed0eb](https://github.com/jatkeshave/jira-codemode-mcp/commit/b4ed0ebf10769c6ca03767addf06f6caabf936c0))
+
 ## [0.2.4](https://github.com/jatkeshave/jira-codemode-mcp/compare/v0.2.3...v0.2.4) (2026-12-28)
 
 
