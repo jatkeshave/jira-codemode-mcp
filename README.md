@@ -279,33 +279,31 @@ claude mcp add jira \
 
 ---
 
-## Companion Agent Skill (`jira-codemode-adf`)
+## Companion Agent Skill (`atlassian-adf`)
 
 Atlassian's official Platform v3 OpenAPI 3.0 specification leaves rich-text fields such as `Comment.body` (`{ "description": "The comment text in Atlassian Document Format..." }`) and `IssueUpdateDetails.fields` (`{ "type": "object", "additionalProperties": {} }`) untyped. Embedding the full Draft-04 Atlassian Document Format (ADF) JSON Schema directly inside MCP tool definitions would bloat upfront context and defeat Code Mode's **~1,000-token** footprint.
 
-[`jira-codemode-adf`](./skills/jira-codemode-adf/SKILL.md) solves this with **progressive, on-demand disclosure**: agents load ADF `version: 1` node/mark rules, Platform v3 vs. JSM plain-string comment distinctions, and common `400 INVALID_INPUT` guardrails only when authoring or converting Jira rich text.
+[`atlassian-adf`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) (hosted in [`jatkeshave/skills`](https://github.com/jatkeshave/skills)) solves this with **progressive, on-demand disclosure**: agents load ADF `version: 1` node/mark rules, Platform v3 vs. JSM plain-string comment distinctions, and common `400 INVALID_INPUT` guardrails only when authoring or converting Jira rich text.
 
 ### Install the Skill
 
 Install into the current workspace or globally (`-g`) with `npx` or `pnx` (`pnpm` v12):
 
 ```bash
-# Project-scoped install (auto-discovers skills/jira-codemode-adf)
-npx skills add jatkeshave/jira-codemode-mcp
-pnx skills add jatkeshave/jira-codemode-mcp
+# Project-scoped install
+npx skills add jatkeshave/skills@atlassian-adf
+pnx skills add jatkeshave/skills@atlassian-adf
 
-# Target only the ADF skill or install globally (-g)
-npx skills add jatkeshave/jira-codemode-mcp@jira-codemode-adf
-npx skills add jatkeshave/jira-codemode-mcp -g
-pnx skills add jatkeshave/jira-codemode-mcp@jira-codemode-adf -g
+# Global install (-g) across workspaces
+npx skills add jatkeshave/skills@atlassian-adf -g
+pnx skills add jatkeshave/skills@atlassian-adf -g
 ```
 
-- **In-Repo Discovery**: Cloning this repository activates `.agents/skills.json` (`{"entries":[{"path":"skills"}]}`) automatically in compatible agents.
-- **Manual Client Installation**: If your MCP client does not use the `skills` CLI, copy [`skills/jira-codemode-adf/`](./skills/jira-codemode-adf) into your project or global skills folder (for example `.agents/skills/jira-codemode-adf`, `.claude/skills/jira-codemode-adf`, `~/.agents/skills/jira-codemode-adf`, or `~/.gemini/antigravity/skills/jira-codemode-adf`).
+- **Manual Client Installation**: If your MCP client does not use the `skills` CLI, copy [`skills/atlassian-adf/`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) from [`jatkeshave/skills`](https://github.com/jatkeshave/skills) into your project or global skills folder (for example `.agents/skills/atlassian-adf`, `.claude/skills/atlassian-adf`, `~/.agents/skills/atlassian-adf`, or `~/.gemini/antigravity/skills/atlassian-adf`).
 
 ### Standalone ADF Validator & Exporter (`adf-cli.mjs`)
 
-The skill bundles a self-contained Vite 8 CLI (`node <skill-dir>/scripts/adf-cli.mjs`) with zero external runtime dependencies—run it directly from any working directory to validate ADF `version: 1` payloads against the synced `@atlaskit/adf-schema` `full` JSON Schema (`http://go.atlassian.com/adf-json-schema`) or convert ADF to readable formats:
+The skill bundles a self-contained CLI (`node <skill-dir>/scripts/adf-cli.mjs`) with zero external runtime dependencies—run it directly from any working directory to validate ADF `version: 1` payloads against the `@atlaskit/adf-schema` `full` JSON Schema (`http://go.atlassian.com/adf-json-schema`) or convert ADF to readable formats:
 
 ```bash
 # Validate an ADF JSON file (or pipe via stdin; --json emits structured diagnostics)
@@ -346,8 +344,6 @@ pnpm run lint          # Biome check
 pnpm run typecheck     # Strict TypeScript (tsc --noEmit)
 pnpm test              # Vitest unit + MCP InMemoryTransport integration suite
 pnpm run build         # Vite 8 Rolldown multi-entry build + dts + specs copy
-pnpm run build:skill   # Vite 8 Rolldown build for standalone skill adf-cli.mjs
-pnpm run sync:adf      # Sync @atlaskit/adf-schema v1 full schema (-- --force) & build:skill
 pnpm run test:pack     # Pack .tgz, assert no .env inside, smoke-test npx & pnx
 pnpm run validate:mcp  # Validate server.json against Official MCP Registry
 ```
@@ -416,7 +412,7 @@ Full guides live in [`wiki/`](./wiki) and mirror automatically to the [GitHub Wi
 
 - **No Affiliation or Endorsement:** `jira-codemode-mcp` (`@jatkeshave/jira-codemode-mcp`) is an **unofficial, independent, community-maintained open-source project**. It is **not** created by, maintained by, affiliated with, associated with, authorized by, endorsed by, sponsored by, or in any way officially connected with **Atlassian Pty Ltd**, **Atlassian Corporation**, **Cloudflare, Inc.**, or any of their subsidiaries or affiliates. This project does **not** claim to be an official Atlassian or Cloudflare product or service.
 - **Trademarks:** "Atlassian", "Jira", "Jira Cloud", "Jira Software", "Jira Service Management", and "Atlassian Document Format (ADF)" are trademarks or registered trademarks of Atlassian Pty Ltd / Atlassian Corporation. "Cloudflare" and "Cloudflare Workers" are trademarks or registered trademarks of Cloudflare, Inc. All product names, trademarks, and registered trademarks are the property of their respective owners and are used solely for nominative identification to describe API compatibility and interoperability.
-- **Public APIs, OpenAPI Specifications & Schemas:** This server interoperates strictly with publicly documented Jira Cloud REST APIs using credentials supplied directly by the user. For local offline discovery and payload validation, the repository bundles compacted derivatives of publicly published Atlassian OpenAPI 3.0 specifications (`developer.atlassian.com`) and the Apache-2.0 licensed `@atlaskit/adf-schema` JSON Schema. All rights in those upstream specifications and schemas remain with their respective owners, and Atlassian makes no representation regarding the accuracy, completeness, or currency of bundled derivatives.
+- **Public APIs, OpenAPI Specifications & Schemas:** This server interoperates strictly with publicly documented Jira Cloud REST APIs using credentials supplied directly by the user. For local offline discovery, the repository bundles compacted derivatives of publicly published Atlassian OpenAPI 3.0 specifications (`developer.atlassian.com`). All rights in those upstream specifications remain with their respective owners, and Atlassian makes no representation regarding the accuracy, completeness, or currency of bundled derivatives.
 - **User Responsibility & Terms of Service:** You are solely responsible for safeguarding your own Atlassian credentials (API tokens, OAuth tokens, PATs), configuring appropriate permissions (including `--read-only` / `JIRA_READ_ONLY=true` where needed), respecting API rate limits, and ensuring your usage complies with Atlassian's Cloud Terms of Service, Developer Terms, and Acceptable Use Policy.
 - **No Warranty:** This software is provided "as is", without warranty of any kind, express or implied, under the [MIT License](./LICENSE). The maintainers are not liable for any data modification, loss, service disruption, or third-party account actions resulting from its use.
 

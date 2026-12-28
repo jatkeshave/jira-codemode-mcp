@@ -145,7 +145,7 @@ jobs:
           fail-on-no-inputs: "true"
 
   quality:
-    name: Lint, Typecheck, Coverage, Build, Skill, Pack & Worker Dry-Run
+    name: Lint, Typecheck, Coverage, Build, Pack & Worker Dry-Run
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -176,9 +176,6 @@ jobs:
 
       - name: Build package
         run: pnpm run build
-
-      - name: Rebuild skill CLI and verify no drift
-        run: pnpm run build:skill && git diff --exit-code skills/jira-codemode-adf/scripts/adf-cli.mjs
 
       - name: Smoke test packed npx and pnx CLI
         run: pnpm run test:pack

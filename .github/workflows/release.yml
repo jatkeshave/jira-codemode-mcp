@@ -112,8 +112,6 @@ jobs:
           pnpm run typecheck
           pnpm test
           pnpm run build
-          pnpm run build:skill
-          git diff --exit-code skills/jira-codemode-adf/scripts/adf-cli.mjs
           pnpm run test:pack
           pnpm run validate:mcp
           pnpm exec wrangler deploy --dry-run

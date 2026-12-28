@@ -1,6 +1,6 @@
-# Atlassian Document Format Skill (`jira-codemode-adf`)
+# Atlassian Document Format Skill (`atlassian-adf`)
 
-[`jira-codemode-adf`](https://github.com/jatkeshave/jira-codemode-mcp/blob/main/skills/jira-codemode-adf/SKILL.md) is the companion Agent Skill for `jira-codemode-mcp`. It supplies Atlassian Document Format (ADF `version: 1`) schemas, endpoint distinctions, and a standalone validator/exporter CLI on demand—eliminating `400 INVALID_INPUT` trial-and-error while keeping the MCP server's upfront tool context at **~1,000 tokens**.
+[`atlassian-adf`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) ([`SKILL.md`](https://github.com/jatkeshave/skills/blob/main/skills/atlassian-adf/SKILL.md)), hosted in [`jatkeshave/skills`](https://github.com/jatkeshave/skills), is the companion Agent Skill for `jira-codemode-mcp`. It supplies Atlassian Document Format (ADF `version: 1`) schemas, endpoint distinctions, and a standalone validator/exporter CLI on demand—eliminating `400 INVALID_INPUT` trial-and-error while keeping the MCP server's upfront tool context at **~1,000 tokens**.
 
 ---
 
@@ -19,12 +19,12 @@ Because OAS3 exposes no ADF grammar, models guessing ADF structures frequently v
 
 Embedding the full Draft-04 `@atlaskit/adf-schema` (`full` stage, 84 definitions) inside MCP tool definitions or `specs/jira-platform-v3.min.json` would bloat the baseline context window on every Jira session, even for read-only JQL searches and Agile board queries.
 
-`jira-codemode-adf` keeps the MCP boundary lean:
+`atlassian-adf` keeps the MCP boundary lean:
 
 1. **`jira-codemode-mcp` (MCP Server)**: Always ~1,000 tokens (`search` + `execute`).
-2. **`skills/jira-codemode-adf/SKILL.md` (Trigger & Core Contract)**: Loaded only when a task reads, writes, or converts Jira rich text.
-3. **`skills/jira-codemode-adf/references/*.md` (Deep Reference)**: Loaded only when constructing complex blocks, inline nodes, marks, or bulk ADF payloads.
-4. **`skills/jira-codemode-adf/scripts/adf-cli.mjs` (Pre-Flight CLI)**: Validates payloads locally before calling `execute`.
+2. **`<skill-dir>/SKILL.md` (Trigger & Core Contract)**: Loaded only when a task reads, writes, or converts Jira rich text.
+3. **`<skill-dir>/references/*.md` (Deep Reference)**: Loaded only when constructing complex blocks, inline nodes, marks, or bulk ADF payloads.
+4. **`<skill-dir>/scripts/adf-cli.mjs` (Pre-Flight CLI)**: Validates payloads locally before calling `execute`.
 
 ---
 
@@ -33,39 +33,35 @@ Embedding the full Draft-04 `@atlaskit/adf-schema` (`full` stage, 84 definitions
 ### Install with `npx` or `pnx` (`pnpm` v12)
 
 ```bash
-# Install skills from this repository into the current project
-npx skills add jatkeshave/jira-codemode-mcp
-pnx skills add jatkeshave/jira-codemode-mcp
+# Project-scoped install
+npx skills add jatkeshave/skills@atlassian-adf
+pnx skills add jatkeshave/skills@atlassian-adf
 
-# Target only jira-codemode-adf, or install globally (-g) across workspaces
-npx skills add jatkeshave/jira-codemode-mcp@jira-codemode-adf
-npx skills add jatkeshave/jira-codemode-mcp -g
-pnx skills add jatkeshave/jira-codemode-mcp@jira-codemode-adf -g
+# Global install (-g) across workspaces
+npx skills add jatkeshave/skills@atlassian-adf -g
+pnx skills add jatkeshave/skills@atlassian-adf -g
 ```
 
-### Workspace Discovery & Manual Client Install
+### Manual Client Install & Other Agents
 
-- **Repository discovery manifest**: `.agents/skills.json` contains `{"entries":[{"path":"skills"}]}`, so agents running inside a clone of `jira-codemode-mcp` discover `skills/jira-codemode-adf/SKILL.md` automatically.
-- **Manual client setup**: For agents without the `skills` CLI, copy `skills/jira-codemode-adf/` into your project or user skills directory (for example `.agents/skills/jira-codemode-adf`, `.claude/skills/jira-codemode-adf`, `~/.agents/skills/jira-codemode-adf`, or `~/.gemini/antigravity/skills/jira-codemode-adf`).
+- **Manual client setup**: For agents without the `skills` CLI, copy [`skills/atlassian-adf/`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) from [`jatkeshave/skills`](https://github.com/jatkeshave/skills) into your project or user skills directory (for example `.agents/skills/atlassian-adf`, `.claude/skills/atlassian-adf`, `~/.agents/skills/atlassian-adf`, or `~/.gemini/antigravity/skills/atlassian-adf`).
+- **Additional clients**: `jatkeshave/skills` also supports Claude Code marketplace, Gemini CLI, `gh skill`, Cursor, Codex, OpenCode, and Antigravity. See the [`jatkeshave/skills` README](https://github.com/jatkeshave/skills#quick-install) for client-specific commands.
 
 ---
 
-## Format Version & Schema Sync Pipeline
+## Format Version & Upstream Maintenance
 
-| Artifact / Command                      | Purpose                                      | Details                                                                                                                                                                            |
-| --------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ADF root payload                        | Required document envelope                   | `{"version": 1, "type": "doc", "content": [...]}`                                                                                                                                  |
-| Official JSON Schema                    | Draft-04 schema (`full` stable stage)        | `@atlaskit/adf-schema` (`http://go.atlassian.com/adf-json-schema`)                                                                                                                 |
-| Vendored schema & metadata              | Minified schema + integrity tracking         | `scripts/adf/schema/adf-v1-full.min.json`, `scripts/adf/schema/manifest.json`, and `skills/jira-codemode-adf/GENERATION.md`                                                        |
-| `pnpm run build:skill`                  | Bundle standalone CLI via Vite 8             | Builds `scripts/adf/adf-cli.ts` (`vite.skill.config.ts`) into `skills/jira-codemode-adf/scripts/adf-cli.mjs`                                                                       |
-| `pnpm run sync:adf`                     | Sync latest `@atlaskit/adf-schema` & rebuild | Verifies npm tarball `sha512` integrity, extracts `json-schema/v1/full.json`, updates metadata, and runs `build:skill` (`pnpm run sync:adf -- --force` forces rewrite)             |
-| `.github/workflows/sync-adf-schema.yml` | Weekly automated schema sync                 | Runs Mondays at `07:00 UTC` (plus `workflow_dispatch`); content-hash gated on `sha256` so patch bumps without schema changes open zero PRs (leaves `sync-jira-spec.yml` untouched) |
+| Artifact             | Purpose                                 | Details                                                                                                                                          |
+| -------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ADF root payload     | Required document envelope              | `{"version": 1, "type": "doc", "content": [...]}`                                                                                                |
+| Official JSON Schema | Draft-04 schema (`full` stable stage)   | `@atlaskit/adf-schema` (`http://go.atlassian.com/adf-json-schema`)                                                                               |
+| Shared skill source  | Skill docs, references, and bundled CLI | Maintained upstream at [`jatkeshave/skills/tree/main/skills/atlassian-adf`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) |
 
 ---
 
 ## Standalone CLI (`adf-cli.mjs`)
 
-`skills/jira-codemode-adf/scripts/adf-cli.mjs` is a self-contained Vite 8 bundle with zero `node_modules` dependencies at runtime. Invoke it with `node` from any directory:
+`<skill-dir>/scripts/adf-cli.mjs` (bundled in [`jatkeshave/skills`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf)) is a self-contained CLI with zero `node_modules` dependencies at runtime. Invoke it with `node` from any directory:
 
 ```bash
 # Validate an ADF JSON file (or pipe JSON via stdin; validate is the default subcommand)
