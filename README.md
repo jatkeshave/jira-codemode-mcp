@@ -351,11 +351,11 @@ pnpm run validate:mcp  # Validate server.json against Official MCP Registry
 
 ### Releasing & Publishing
 
-Releases are automated by [`.github/workflows/release.yml`](./.github/workflows/release.yml) using Release Please (`jira-codemode-ci-bot`), a 3-OS pre-publish smoke gate (`ubuntu-latest`, `macos-latest`, `windows-latest`), and keyless OIDC publishing inside the `release` environment:
+Releases are automated by [`.github/workflows/release.yml`](./.github/workflows/release.yml) using Release Please (`jira-codemode-ci-bot`), a Linux pre-publish smoke gate (`ubuntu-latest` on Node 22 and Node 24), and keyless OIDC publishing inside the `release` environment:
 
 1. Merge Conventional Commits (`feat:`, `fix:`, etc.) to `main`.
 2. Review and merge the Release Please PR (which runs `ci-gate` and `security-gate`).
-3. The workflow tags `vX.Y.Z`, validates all three OSes, publishes to npm with `--provenance`, and publishes `server.json` to the Official MCP Registry.
+3. The workflow tags `vX.Y.Z`, validates Linux Node 22 and Node 24, publishes to npm with `--provenance`, and publishes `server.json` to the Official MCP Registry.
 
 See [`docs/CI_CD.md`](./docs/CI_CD.md) for pipeline diagrams, local `act` testing, `workflow_dispatch` re-publishing, and the manual `pnpm run release` fallback (WebAuthn/2FA).
 

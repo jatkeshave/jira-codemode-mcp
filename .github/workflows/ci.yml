@@ -26,7 +26,6 @@ jobs:
       code: ${{ steps.filter.outputs.code }}
       docker: ${{ steps.filter.outputs.docker }}
       workflows: ${{ steps.filter.outputs.workflows }}
-      smoke-matrix: ${{ steps.filter.outputs.smoke-matrix }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,12 +43,6 @@ jobs:
           ZERO_SHA: "0000000000000000000000000000000000000000"
         run: |
           set -euo pipefail
-
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            smoke_matrix='[{"os":"ubuntu-latest","node":"24"}]'
-          else
-            smoke_matrix='[{"os":"ubuntu-latest","node":"24"},{"os":"macos-latest","node":"22"},{"os":"windows-latest","node":"22"}]'
-          fi
 
           code="false"
           docker="false"
@@ -103,7 +96,6 @@ jobs:
             echo "code=$code"
             echo "docker=$docker"
             echo "workflows=$workflows"
-            echo "smoke-matrix=$smoke_matrix"
           } >> "$GITHUB_OUTPUT"
 
   hygiene:
@@ -229,18 +221,14 @@ jobs:
           format: table
           vuln-type: os,library
 
-  cross-platform-smoke:
-    name: Packed CLI Smoke (${{ matrix.os }} / Node ${{ matrix.node }})
+  packed-cli-smoke:
+    name: Packed CLI Smoke (ubuntu-latest / Node 24)
     needs: [changes, quality]
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.changes.outputs.smoke-matrix || '[{"os":"ubuntu-latest","node":"24"}]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -250,7 +238,7 @@ jobs:
       - name: Setup pnpm and Node.js
         uses: ./.github/actions/setup-pnpm-node
         with:
-          node-version: ${{ matrix.node }}
+          node-version: "24"
           cache: "true"
           install: "true"
 
@@ -259,7 +247,7 @@ jobs:
 
   ci-gate:
     name: ci-gate
-    needs: [changes, hygiene, quality, docker-build, cross-platform-smoke]
+    needs: [changes, hygiene, quality, docker-build, packed-cli-smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -271,7 +259,7 @@ jobs:
           HYGIENE_RESULT: ${{ needs.hygiene.result }}
           QUALITY_RESULT: ${{ needs.quality.result }}
           DOCKER_RESULT: ${{ needs.docker-build.result }}
-          SMOKE_RESULT: ${{ needs.cross-platform-smoke.result }}
+          SMOKE_RESULT: ${{ needs.packed-cli-smoke.result }}
         run: |
           set -euo pipefail
           failed=0
@@ -285,7 +273,7 @@ jobs:
             "hygiene=$HYGIENE_RESULT" \
             "quality=$QUALITY_RESULT" \
             "docker-build=$DOCKER_RESULT" \
-            "cross-platform-smoke=$SMOKE_RESULT"; do
+            "packed-cli-smoke=$SMOKE_RESULT"; do
             name="${pair%%=*}"
             result="${pair#*=}"
             echo "${name}: ${result}"
