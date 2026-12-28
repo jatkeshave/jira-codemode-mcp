@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/jatkeshave/jira-codemode-mcp/compare/v0.2.3...v0.2.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **docker:** remove unused global package managers from runtime stage ([98d207f](https://github.com/jatkeshave/jira-codemode-mcp/commit/98d207f4d396f844ac333ac4db8479236d52e063))
+
 ## [0.2.3](https://github.com/jatkeshave/jira-codemode-mcp/compare/v0.2.2...v0.2.3) (2026-12-26)
 
 
