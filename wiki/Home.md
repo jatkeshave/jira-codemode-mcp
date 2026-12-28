@@ -4,7 +4,7 @@ Welcome to the documentation wiki for **`jira-codemode-mcp`** — a complete Jir
 
 ## Overview
 
-Traditional Jira MCP servers either wrap a handful of endpoints or register hundreds of individual tools, consuming **~300,000+ context tokens** before a single prompt runs. `jira-codemode-mcp` uses `openApiMcpServer()` from `@cloudflare/codemode/mcp` to expose **812 Jira Cloud endpoints across 563 paths** through two tools:
+Traditional Jira MCP servers either wrap a handful of endpoints or register hundreds of individual tools, consuming **~300,000+ context tokens** before a single prompt runs. `jira-codemode-mcp` uses `openApiMcpServer()` from `@cloudflare/codemode/mcp` to expose **809 Jira Cloud endpoints across 561 paths** through two tools:
 
 - **`search`**: Executes sandboxed JavaScript with `await codemode.spec()` to inspect paths, operations, parameters, and schemas on demand.
 - **`execute`**: Executes sandboxed JavaScript with `await codemode.spec()` and `await codemode.request(...)` to run multi-step Jira queries, filters, and mutations via the host-side proxy.
