@@ -1,7 +1,7 @@
 {
   "name": "@jatkeshave/jira-codemode-mcp",
   "version": "0.2.4",
-  "description": "Complete Jira Cloud OpenAPI 3.0 (Platform, Agile & JSM) MCP server powered by Cloudflare Code Mode",
+  "description": "Unofficial Jira Cloud OpenAPI 3.0 (Platform, Agile & JSM) MCP server powered by Cloudflare Code Mode",
   "type": "module",
   "mcpName": "io.github.jatkeshave/jira-codemode-mcp",
   "license": "MIT",
