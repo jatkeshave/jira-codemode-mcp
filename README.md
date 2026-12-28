@@ -5,7 +5,10 @@
 [![npm version](https://img.shields.io/npm/v/%40jatkeshave%2Fjira-codemode-mcp)](https://www.npmjs.com/package/@jatkeshave/jira-codemode-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-**Complete Jira Cloud OpenAPI 3.0 MCP server (Platform v3 + Software Agile + Jira Service Management) powered by Cloudflare Code Mode (`@cloudflare/codemode`).**
+**Unofficial Jira Cloud OpenAPI 3.0 MCP server (Platform v3 + Software Agile + Jira Service Management) powered by Cloudflare Code Mode (`@cloudflare/codemode`).**
+
+> [!IMPORTANT]
+> **Unofficial Community Project:** `jira-codemode-mcp` (`@jatkeshave/jira-codemode-mcp`) is an independent, community-maintained open-source project. It is **not** created by, affiliated with, authorized by, endorsed by, sponsored by, or officially connected to **Atlassian** or **Cloudflare**, and does not claim to be an official Atlassian or Cloudflare product. See [Disclaimer & Trademarks](#disclaimer--trademarks) below.
 
 Instead of flooding your LLM context window with hundreds of individual MCP tool schemas (~300,000+ tokens), `jira-codemode-mcp` exposes **809 Jira Cloud operations across 561 paths** behind just **two progressive-discovery tools** (`search` and `execute`, ~1,423 tokens total).
 
@@ -409,6 +412,18 @@ Full guides live in [`wiki/`](./wiki) and mirror automatically to the [GitHub Wi
 - [Security and Sandboxing](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Security-and-Sandboxing)
 - [Contributing and Releasing](https://github.com/jatkeshave/jira-codemode-mcp/wiki/Contributing-and-Releasing)
 
+## Disclaimer & Trademarks
+
+- **No Affiliation or Endorsement:** `jira-codemode-mcp` (`@jatkeshave/jira-codemode-mcp`) is an **unofficial, independent, community-maintained open-source project**. It is **not** created by, maintained by, affiliated with, associated with, authorized by, endorsed by, sponsored by, or in any way officially connected with **Atlassian Pty Ltd**, **Atlassian Corporation**, **Cloudflare, Inc.**, or any of their subsidiaries or affiliates. This project does **not** claim to be an official Atlassian or Cloudflare product or service.
+- **Trademarks:** "Atlassian", "Jira", "Jira Cloud", "Jira Software", "Jira Service Management", and "Atlassian Document Format (ADF)" are trademarks or registered trademarks of Atlassian Pty Ltd / Atlassian Corporation. "Cloudflare" and "Cloudflare Workers" are trademarks or registered trademarks of Cloudflare, Inc. All product names, trademarks, and registered trademarks are the property of their respective owners and are used solely for nominative identification to describe API compatibility and interoperability.
+- **Public APIs, OpenAPI Specifications & Schemas:** This server interoperates strictly with publicly documented Jira Cloud REST APIs using credentials supplied directly by the user. For local offline discovery and payload validation, the repository bundles compacted derivatives of publicly published Atlassian OpenAPI 3.0 specifications (`developer.atlassian.com`) and the Apache-2.0 licensed `@atlaskit/adf-schema` JSON Schema. All rights in those upstream specifications and schemas remain with their respective owners, and Atlassian makes no representation regarding the accuracy, completeness, or currency of bundled derivatives.
+- **User Responsibility & Terms of Service:** You are solely responsible for safeguarding your own Atlassian credentials (API tokens, OAuth tokens, PATs), configuring appropriate permissions (including `--read-only` / `JIRA_READ_ONLY=true` where needed), respecting API rate limits, and ensuring your usage complies with Atlassian's Cloud Terms of Service, Developer Terms, and Acceptable Use Policy.
+- **No Warranty:** This software is provided "as is", without warranty of any kind, express or implied, under the [MIT License](./LICENSE). The maintainers are not liable for any data modification, loss, service disruption, or third-party account actions resulting from its use.
+
 ## License
 
 [MIT](./LICENSE) © 2026 `jatkeshave`
+
+---
+
+> **Disclaimer:** `jira-codemode-mcp` is an unofficial, independent open-source project and is **not** affiliated with, endorsed by, sponsored by, or an official product of Atlassian or Cloudflare. All trademarks belong to their respective owners.

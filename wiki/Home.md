@@ -1,6 +1,8 @@
 # `jira-codemode-mcp` Wiki
 
-Welcome to the documentation wiki for **`jira-codemode-mcp`** — a complete Jira Cloud OpenAPI 3.0 MCP server (Platform v3, Software Agile, and Jira Service Management) powered by Cloudflare Code Mode (`@cloudflare/codemode`).
+Welcome to the documentation wiki for **`jira-codemode-mcp`** — an **unofficial**, community-maintained Jira Cloud OpenAPI 3.0 MCP server (Platform v3, Software Agile, and Jira Service Management) powered by Cloudflare Code Mode (`@cloudflare/codemode`).
+
+> **Disclaimer:** This is an independent open-source project. It is **not** created by, affiliated with, endorsed by, or sponsored by Atlassian or Cloudflare, and does not claim to be an official Atlassian or Cloudflare product.
 
 ## Overview
 
@@ -21,3 +23,9 @@ Total MCP tool schema overhead stays at **~1,000 tokens**.
 - [Code Mode Recipes](Code-Mode-Recipes) — Practical `search` and `execute` snippets for JQL (`POST /rest/api/3/search/jql`), ADF v1, Agile sprints, and JSM queues
 - [Security and Sandboxing](Security-and-Sandboxing) — Node 22+ `--permission` isolation, SSRF origin lock, and `--read-only` JQL allowlist
 - [Contributing and Releasing](Contributing-and-Releasing) — Local dev workflow, quality gate, Release Please, and keyless OIDC CI/CD ([`docs/CI_CD.md`](https://github.com/jatkeshave/jira-codemode-mcp/blob/main/docs/CI_CD.md))
+
+## Disclaimer & Trademarks
+
+`jira-codemode-mcp` (`@jatkeshave/jira-codemode-mcp`) is an **unofficial, independent, community-maintained open-source project**. It is **not** created by, maintained by, affiliated with, authorized by, endorsed by, sponsored by, or officially connected to **Atlassian Pty Ltd**, **Atlassian Corporation**, or **Cloudflare, Inc.**, and does **not** claim to be an official Atlassian or Cloudflare product. All trademarks belong to their respective owners and are used solely to describe API compatibility.
+
+This software is provided "as is" under the [MIT License](https://github.com/jatkeshave/jira-codemode-mcp/blob/main/LICENSE). See the full [Disclaimer & Trademarks](https://github.com/jatkeshave/jira-codemode-mcp#disclaimer--trademarks) section in the README.
