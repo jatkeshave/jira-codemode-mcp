@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-26T07:45:29.287Z",
-  "totalEndpoints": 812,
+  "updatedAt": "2026-12-28T15:55:31.526Z",
+  "totalEndpoints": 809,
   "specs": {
     "platform": {
       "id": "platform",
@@ -10,11 +10,11 @@
       "tagPrefix": "[Platform]",
       "openapi": "3.0.1",
       "version": "1001.0.0-SNAPSHOT-b645a4b125af27868e93be51f0205cb9f3c1026d",
-      "paths": 435,
-      "endpoints": 632,
+      "paths": 433,
+      "endpoints": 629,
       "schemas": 1048,
-      "bytes": 2149627,
-      "sha256": "4c0b2b33054fd7a3136c1a39b376231c5de7aa1beca2d55ffbec0be8dda850b7"
+      "bytes": 2127288,
+      "sha256": "3c5e190d3a97f2ac3c425d512f572df3eb8e52a8ecd78c06febfb8feb3a24c96"
     },
     "agile": {
       "id": "agile",
