@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { loadJiraSpec } from "../../src/spec/load-spec.js";
 import {
   compactAndNamespaceSpec,
+  HTTP_METHODS,
+  isPlainRecord,
   type JiraSpecId,
   mergeJiraSpecs,
   type OpenApiDocument,
+  truncateDescription,
 } from "../../src/spec/spec-compactor.js";
 
 function createMockSpec(options: {
@@ -402,5 +405,145 @@ describe("loadJiraSpec", () => {
 
   it("throws when given an unknown spec id", () => {
     expect(() => loadJiraSpec(["unknown" as JiraSpecId])).toThrow(/Unknown Jira spec/i);
+  });
+});
+
+describe("truncateDescription 3-value BVA and mergeJiraSpecs 0-1-N", () => {
+  it("applies 3-value BVA at maxLength - 1, maxLength, and maxLength + 1 with and without word boundaries", () => {
+    expect(truncateDescription("123456789", 10)).toBe("123456789");
+    expect(truncateDescription("1234567890", 10)).toBe("1234567890");
+    expect(truncateDescription("12345678901", 10)).toBe("1234567...");
+    expect(truncateDescription("alpha beta gamma", 12)).toBe("alpha...");
+    expect(truncateDescription("  short  ", 10)).toBe("  short  ");
+    expect(truncateDescription("   short   ", 10)).toBe("short");
+    expect(truncateDescription("a b", 1)).toBe("a...");
+    expect(truncateDescription("abcd", 3)).toBe("a...");
+    expect(truncateDescription("abcd", 4)).toBe("abcd");
+    expect(truncateDescription("abcde", 4)).toBe("a...");
+  });
+
+  it("handles 0, 1, and N specs in mergeJiraSpecs while stripping removed sibling operations", () => {
+    const empty = mergeJiraSpecs([]);
+    expect(empty.paths).toEqual({});
+    expect(empty.components?.schemas).toEqual({});
+
+    const single = mergeJiraSpecs([
+      {
+        openapi: "3.0.1",
+        info: { title: "One", version: "1.0.0" },
+        paths: {
+          "/rest/api/3/issue/createmeta": {
+            get: { summary: "Removed" },
+          },
+        },
+      },
+    ]);
+    expect(single.paths).toEqual({});
+
+    const multi = mergeJiraSpecs([
+      {
+        openapi: "3.0.1",
+        info: { title: "A", version: "1.0.0" },
+        paths: {
+          "/rest/api/3/shared": { get: { summary: "read" } },
+        },
+      },
+      {
+        openapi: "3.0.1",
+        info: { title: "B", version: "2.0.0" },
+        paths: {
+          "/rest/api/3/shared": { post: { summary: "write" } },
+        },
+      },
+    ]);
+    expect(
+      Object.keys((multi.paths["/rest/api/3/shared"] ?? {}) as Record<string, unknown>),
+    ).toEqual(["get", "post"]);
+  });
+});
+
+describe("bundled OAS3 deprecation and non-JSON upload inventory", () => {
+  it("pins exact non-JSON request-body operations so new uploads require XSRF header triage", () => {
+    const raw = loadJiraSpec(["platform", "agile", "jsm"]);
+    const nonJsonOps: string[] = [];
+
+    for (const [pathKey, pathItem] of Object.entries(raw.paths)) {
+      if (!isPlainRecord(pathItem)) continue;
+      for (const [method, op] of Object.entries(pathItem)) {
+        if (!HTTP_METHODS.has(method.toLowerCase()) || !isPlainRecord(op)) continue;
+        const requestBody = op.requestBody;
+        if (!isPlainRecord(requestBody) || !isPlainRecord(requestBody.content)) continue;
+        const contentTypes = Object.keys(requestBody.content).sort();
+        if (contentTypes.some((ct) => !ct.includes("json"))) {
+          nonJsonOps.push(`${method.toUpperCase()} ${pathKey} [${contentTypes.join(", ")}]`);
+        }
+      }
+    }
+
+    expect(nonJsonOps.sort()).toEqual([
+      "POST /rest/api/3/issue/{issueIdOrKey}/attachments [multipart/form-data]",
+      "POST /rest/api/3/issuetype/{id}/avatar2 [*/*]",
+      "POST /rest/api/3/project/{projectIdOrKey}/avatar2 [*/*]",
+      "POST /rest/api/3/universal_avatar/type/{type}/owner/{entityId} [*/*]",
+      "POST /rest/servicedeskapi/servicedesk/{serviceDeskId}/attachTemporaryFile [multipart/form-data]",
+      "PUT /rest/api/3/filter/{id}/columns [*/*, application/json, multipart/form-data]",
+      "PUT /rest/api/3/mypreferences [application/json, text/plain]",
+      "PUT /rest/api/3/settings/columns [*/*, multipart/form-data]",
+      "PUT /rest/api/3/user/columns [*/*, multipart/form-data]",
+    ]);
+  });
+
+  it("pins exact active deprecated operations exposed after removing blocked endpoints", () => {
+    const merged = loadJiraSpec(["platform", "agile", "jsm"]);
+    const deprecatedOps: string[] = [];
+
+    for (const [pathKey, pathItem] of Object.entries(merged.paths)) {
+      if (!isPlainRecord(pathItem)) continue;
+      for (const [method, op] of Object.entries(pathItem)) {
+        if (!HTTP_METHODS.has(method.toLowerCase()) || !isPlainRecord(op)) continue;
+        if (op.deprecated === true) {
+          deprecatedOps.push(`${method.toUpperCase()} ${pathKey}`);
+        }
+      }
+    }
+
+    expect(deprecatedOps).not.toContain("GET /rest/api/3/issue/createmeta");
+    expect(deprecatedOps.sort()).toEqual([
+      "DELETE /rest/api/3/fieldconfiguration/{id}",
+      "DELETE /rest/api/3/fieldconfigurationscheme/{id}",
+      "DELETE /rest/api/3/version/{id}",
+      "GET /rest/agile/1.0/board/{boardId}/backlog",
+      "GET /rest/agile/1.0/board/{boardId}/epic/none/issue",
+      "GET /rest/agile/1.0/board/{boardId}/epic/{epicId}/issue",
+      "GET /rest/agile/1.0/board/{boardId}/issue",
+      "GET /rest/agile/1.0/board/{boardId}/sprint/{sprintId}/issue",
+      "GET /rest/agile/1.0/epic/none/issue",
+      "GET /rest/agile/1.0/epic/{epicIdOrKey}/issue",
+      "GET /rest/agile/1.0/sprint/{sprintId}/issue",
+      "GET /rest/api/3/auditing/record",
+      "GET /rest/api/3/field/{fieldId}/context/defaultValue",
+      "GET /rest/api/3/field/{fieldId}/contexts",
+      "GET /rest/api/3/fieldconfiguration",
+      "GET /rest/api/3/fieldconfiguration/{id}/fields",
+      "GET /rest/api/3/fieldconfigurationscheme",
+      "GET /rest/api/3/fieldconfigurationscheme/mapping",
+      "GET /rest/api/3/fieldconfigurationscheme/project",
+      "GET /rest/api/3/group",
+      "GET /rest/api/3/priority",
+      "GET /rest/api/3/project",
+      "GET /rest/api/3/resolution",
+      "GET /rest/api/3/workflow/search",
+      "GET /rest/api/3/workflows/defaultEditor",
+      "POST /rest/api/3/fieldconfiguration",
+      "POST /rest/api/3/fieldconfigurationscheme",
+      "POST /rest/api/3/fieldconfigurationscheme/{id}/mapping/delete",
+      "PUT /rest/api/3/field/{fieldId}/context/defaultValue",
+      "PUT /rest/api/3/fieldconfiguration/{id}",
+      "PUT /rest/api/3/fieldconfiguration/{id}/fields",
+      "PUT /rest/api/3/fieldconfigurationscheme/project",
+      "PUT /rest/api/3/fieldconfigurationscheme/{id}",
+      "PUT /rest/api/3/fieldconfigurationscheme/{id}/mapping",
+      "PUT /rest/api/3/mypreferences/locale",
+    ]);
   });
 });

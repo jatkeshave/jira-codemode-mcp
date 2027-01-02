@@ -1,6 +1,6 @@
 # Atlassian Document Format Skill (`atlassian-adf`)
 
-[`atlassian-adf`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) ([`SKILL.md`](https://github.com/jatkeshave/skills/blob/main/skills/atlassian-adf/SKILL.md)), hosted in [`jatkeshave/skills`](https://github.com/jatkeshave/skills), is the companion Agent Skill for `jira-codemode-mcp`. It supplies Atlassian Document Format (ADF `version: 1`) schemas, endpoint distinctions, and a standalone validator/exporter CLI on demand—eliminating `400 INVALID_INPUT` trial-and-error while keeping the MCP server's upfront tool context at **~1,000 tokens**.
+[`atlassian-adf`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) ([`SKILL.md`](https://github.com/jatkeshave/skills/blob/main/skills/atlassian-adf/SKILL.md)), hosted in [`jatkeshave/skills`](https://github.com/jatkeshave/skills), is the rich-text companion Agent Skill for `jira-codemode-mcp`. It pairs with [`jira-cloud`](https://github.com/jatkeshave/skills/tree/main/skills/jira-cloud): `jira-cloud` covers multi-API Platform v3, Software Agile, and JSM workflows (split `createmeta`, transition pre-checks, pagination, and uploads), while `atlassian-adf` supplies Atlassian Document Format (ADF `version: 1`) schema validation and the standalone `adf-cli.mjs` CLI on demand—keeping the MCP server's upfront `tools/list` footprint at **~1.4k–1.5k tokens**.
 
 ---
 
@@ -19,11 +19,11 @@ Because OAS3 exposes no ADF grammar, models guessing ADF structures frequently v
 
 Embedding the full Draft-04 `@atlaskit/adf-schema` (`full` stage, 84 definitions) inside MCP tool definitions or `specs/jira-platform-v3.min.json` would bloat the baseline context window on every Jira session, even for read-only JQL searches and Agile board queries.
 
-`atlassian-adf` keeps the MCP boundary lean:
+`jira-cloud` and `atlassian-adf` keep the MCP boundary lean:
 
-1. **`jira-codemode-mcp` (MCP Server)**: Always ~1,000 tokens (`search` + `execute`).
-2. **`<skill-dir>/SKILL.md` (Trigger & Core Contract)**: Loaded only when a task reads, writes, or converts Jira rich text.
-3. **`<skill-dir>/references/*.md` (Deep Reference)**: Loaded only when constructing complex blocks, inline nodes, marks, or bulk ADF payloads.
+1. **`jira-codemode-mcp` (MCP Server)**: Always ~1.4k–1.5k tokens (`search` + `execute`).
+2. **`jira-cloud` (`skills/jira-cloud`)**: Loaded on demand for multi-API Platform v3, Agile, and JSM workflows and lifecycle pre-checks.
+3. **`atlassian-adf` (`<skill-dir>/SKILL.md` + `references/*.md`)**: Loaded only when a task reads, writes, or converts Jira rich text (ADF `version: 1` contracts and marks).
 4. **`<skill-dir>/scripts/adf-cli.mjs` (Pre-Flight CLI)**: Validates payloads locally before calling `execute`.
 
 ---
@@ -34,17 +34,17 @@ Embedding the full Draft-04 `@atlaskit/adf-schema` (`full` stage, 84 definitions
 
 ```bash
 # Project-scoped install
-npx skills add jatkeshave/skills@atlassian-adf
-pnx skills add jatkeshave/skills@atlassian-adf
+npx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf
+pnx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf
 
 # Global install (-g) across workspaces
-npx skills add jatkeshave/skills@atlassian-adf -g
-pnx skills add jatkeshave/skills@atlassian-adf -g
+npx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf -g
+pnx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf -g
 ```
 
 ### Manual Client Install & Other Agents
 
-- **Manual client setup**: For agents without the `skills` CLI, copy [`skills/atlassian-adf/`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) from [`jatkeshave/skills`](https://github.com/jatkeshave/skills) into your project or user skills directory (for example `.agents/skills/atlassian-adf`, `.claude/skills/atlassian-adf`, `~/.agents/skills/atlassian-adf`, or `~/.gemini/antigravity/skills/atlassian-adf`).
+- **Manual client setup**: For agents without the `skills` CLI, copy [`skills/jira-cloud/`](https://github.com/jatkeshave/skills/tree/main/skills/jira-cloud) and [`skills/atlassian-adf/`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) from [`jatkeshave/skills`](https://github.com/jatkeshave/skills) into your project or user skills directory (for example `.agents/skills/`, `.claude/skills/`, `~/.agents/skills/`, or `~/.gemini/antigravity/skills/`).
 - **Additional clients**: `jatkeshave/skills` also supports Claude Code marketplace, Gemini CLI, `gh skill`, Cursor, Codex, OpenCode, and Antigravity. See the [`jatkeshave/skills` README](https://github.com/jatkeshave/skills#quick-install) for client-specific commands.
 
 ---

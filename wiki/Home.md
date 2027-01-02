@@ -11,16 +11,28 @@ Traditional Jira MCP servers either wrap a handful of endpoints or register hund
 - **`search`**: Executes sandboxed JavaScript with `await codemode.spec()` to inspect paths, operations, parameters, and schemas on demand.
 - **`execute`**: Executes sandboxed JavaScript with `await codemode.spec()` and `await codemode.request(...)` to run multi-step Jira queries, filters, and mutations via the host-side proxy.
 
-Total MCP tool schema overhead stays at **~1,000 tokens**.
+Total MCP tool schema overhead stays at **~1.4k–1.5k tokens**.
+
+## Companion Agent Skills
+
+Pair `jira-codemode-mcp` with the two progressive-disclosure skills in [`jatkeshave/skills`](https://github.com/jatkeshave/skills):
+
+- **`jira-cloud`**: Multi-API Platform v3, Software Agile, and Jira Service Management workflows (split `createmeta`, transition pre-checks, JQL pagination, Agile sprint chaining, JSM flows, and uploads).
+- **`atlassian-adf`**: ADF `version: 1` schema validation, Platform v3 vs. JSM plain-string comment rules, and the standalone `adf-cli.mjs` validator/exporter.
+
+```bash
+npx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf
+pnx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf
+```
 
 ## Quick Links
 
-- [Architecture and Code Mode](Architecture-and-Code-Mode) — Two-tool Code Mode loop, Vite 8 + `pnpm` v12 workspace stack, and OAS3 spec namespacing
-- [Atlassian Document Format Skill](Atlassian-Document-Format-Skill) — Companion `atlassian-adf` skill (`jatkeshave/skills`), standalone `adf-cli.mjs` validator/exporter, OAS3 omissions, and ADF v1 traps
+- [Architecture and Code Mode](Architecture-and-Code-Mode) — Two-tool Code Mode loop, progressive companion skills (`jira-cloud` & `atlassian-adf`), Vite 8 + `pnpm` v12 workspace stack, and OAS3 spec namespacing
+- [Atlassian Document Format Skill](Atlassian-Document-Format-Skill) — Companion `jira-cloud` and `atlassian-adf` skills (`jatkeshave/skills`), standalone `adf-cli.mjs` validator/exporter, OAS3 omissions, and ADF v1 traps
 - [Authentication Guide](Authentication-Guide) — Basic Auth, OAuth 2.0 (3LO), Bearer PAT, `.env` safety, and `--doctor`
 - [Client Setup Guides](Client-Setup-Guides) — `npx` and `pnx` configs for Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, and Antigravity
 - [Cloudflare Workers Deployment](Cloudflare-Workers-Deployment) — `DynamicWorkerExecutor`, `wrangler.jsonc`, `.dev.vars`, and remote `/mcp` Streamable HTTP
-- [Code Mode Recipes](Code-Mode-Recipes) — Practical `search` and `execute` snippets for JQL (`POST /rest/api/3/search/jql`), ADF v1, Agile sprints, and JSM queues
+- [Code Mode Recipes](Code-Mode-Recipes) — Practical `search` and `execute` snippets for JQL (`POST /rest/api/3/search/jql`), ADF v1, split `createmeta` -> create -> transition lifecycles, Agile sprints, and JSM queues
 - [Security and Sandboxing](Security-and-Sandboxing) — Node 22+ `--permission` isolation, SSRF origin lock, and `--read-only` JQL allowlist
 - [Contributing and Releasing](Contributing-and-Releasing) — Local dev workflow, quality gate, Release Please, and keyless OIDC CI/CD ([`docs/CI_CD.md`](https://github.com/jatkeshave/jira-codemode-mcp/blob/main/docs/CI_CD.md))
 

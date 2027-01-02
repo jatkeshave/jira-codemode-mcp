@@ -60,7 +60,7 @@ describe("createJiraMcpServer", () => {
     return client;
   }
 
-  it("exports concise Jira Code Mode instructions covering API namespaces, JQL search, and ADF v1", () => {
+  it("exports concise Jira Code Mode instructions covering API namespaces, JQL search, ADF v1, lifecycle pre-checks, and companion skills", () => {
     expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("/rest/api/3/");
     expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("/rest/agile/1.0/");
     expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("/rest/servicedeskapi/");
@@ -69,7 +69,23 @@ describe("createJiraMcpServer", () => {
     expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("fields");
     expect(JIRA_CODEMODE_INSTRUCTIONS).toContain('"doc"');
     expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("version: 1");
-    expect(JIRA_CODEMODE_INSTRUCTIONS.length).toBeLessThan(2000);
+    expect(JIRA_CODEMODE_INSTRUCTIONS).toContain(
+      "POST /rest/servicedeskapi/request/{issueIdOrKey}/comment",
+    );
+    expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("plain-string");
+    expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("public: true | false");
+    expect(JIRA_CODEMODE_INSTRUCTIONS).toContain(
+      "GET /rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes",
+    );
+    expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("{issueTypeId}");
+    expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("monolithic `/rest/api/3/issue/createmeta`");
+    expect(JIRA_CODEMODE_INSTRUCTIONS).toContain(
+      "GET /rest/api/3/issue/{key}/transitions?expand=transitions.fields",
+    );
+    expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("read existing rich-text fields with `GET`");
+    expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("jira-cloud");
+    expect(JIRA_CODEMODE_INSTRUCTIONS).toContain("atlassian-adf");
+    expect(JIRA_CODEMODE_INSTRUCTIONS.length).toBeLessThan(1650);
   });
 
   it("listTools() exposes search and execute tools with a compact token footprint", async () => {
@@ -83,12 +99,15 @@ describe("createJiraMcpServer", () => {
     expect(tools.map((tool) => tool.name)).toEqual(["search", "execute"]);
 
     const serializedSize = JSON.stringify(tools).length;
-    expect(serializedSize).toBeLessThan(10_000);
+    expect(serializedSize).toBeLessThan(6500);
 
     const executeTool = tools.find((tool) => tool.name === "execute");
     expect(executeTool?.description).toContain("POST /rest/api/3/search/jql");
     expect(executeTool?.description).toContain("/rest/agile/1.0/");
     expect(executeTool?.description).toContain("/rest/servicedeskapi/");
+    expect(executeTool?.description).toContain("jira-cloud");
+    expect(executeTool?.description).toContain("atlassian-adf");
+    expect(executeTool?.description).toContain("transitions?expand=transitions.fields");
   });
 
   it("calling search discovers Platform, Agile, and JSM operations and handles circular $refs safely", async () => {
@@ -107,15 +126,24 @@ describe("createJiraMcpServer", () => {
           const jsmTags = spec.paths["/rest/servicedeskapi/servicedesk"]?.get?.tags ?? [];
           const agileTags = spec.paths["/rest/agile/1.0/board"]?.get?.tags ?? [];
           const archiveSchema = spec.components?.schemas?.LinkGroup;
+          const hasCircularMarker = JSON.stringify(archiveSchema).includes('"$circular"');
           return {
             totalPaths: Object.keys(spec.paths).length,
             hasSearchJql,
             hasAgileBoard,
             hasJsmDesk,
+            hasRemovedCreatemeta: Boolean(spec.paths["/rest/api/3/issue/createmeta"]),
+            hasSplitCreatemetaTypes: Boolean(
+              spec.paths["/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes"]?.get,
+            ),
+            hasSplitCreatemetaFields: Boolean(
+              spec.paths["/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes/{issueTypeId}"]
+                ?.get,
+            ),
             searchSummary: searchOp?.summary ?? null,
             hasResolvedSearchBody: Boolean(searchOp?.requestBody?.content?.["application/json"]?.schema),
             hasIssuePostBody: Boolean(issueOp?.requestBody?.content?.["application/json"]),
-            hasCircularMarker: JSON.stringify(archiveSchema).includes('"$circular"'),
+            hasCircularMarker,
             jsmTags,
             agileTags,
           };
@@ -129,6 +157,9 @@ describe("createJiraMcpServer", () => {
       hasSearchJql: boolean;
       hasAgileBoard: boolean;
       hasJsmDesk: boolean;
+      hasRemovedCreatemeta: boolean;
+      hasSplitCreatemetaTypes: boolean;
+      hasSplitCreatemetaFields: boolean;
       searchSummary: string | null;
       hasResolvedSearchBody: boolean;
       hasIssuePostBody: boolean;
@@ -141,6 +172,9 @@ describe("createJiraMcpServer", () => {
     expect(parsed.hasSearchJql).toBe(true);
     expect(parsed.hasAgileBoard).toBe(true);
     expect(parsed.hasJsmDesk).toBe(true);
+    expect(parsed.hasRemovedCreatemeta).toBe(false);
+    expect(parsed.hasSplitCreatemetaTypes).toBe(true);
+    expect(parsed.hasSplitCreatemetaFields).toBe(true);
     expect(parsed.searchSummary).toBeTruthy();
     expect(parsed.hasResolvedSearchBody).toBe(true);
     expect(parsed.hasIssuePostBody).toBe(true);
@@ -294,5 +328,56 @@ describe("createJiraMcpServer", () => {
     expect(extractTextContent(blocked)).toContain("Deprecated Jira endpoint blocked");
     expect(extractTextContent(blocked)).toContain("POST /rest/api/3/expression/evaluate");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("blocks removed GET /rest/api/3/issue/createmeta (CHANGE-1304) inside execute while allowing split createmeta routes", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => {
+      return new Response(JSON.stringify({ issueTypes: [{ id: "10001" }] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    const client = await connectClient(createTestConfig({ readOnly: false }), fetchMock);
+
+    const blocked = await client.callTool({
+      name: "execute",
+      arguments: {
+        code: `async () => {
+          return await codemode.request({
+            method: "GET",
+            path: "/rest/api/3/issue/createmeta",
+          });
+        }`,
+      },
+    });
+
+    expect(blocked.isError).toBe(true);
+    const blockedText = extractTextContent(blocked);
+    expect(blockedText).toContain("Deprecated Jira endpoint blocked");
+    expect(blockedText).toContain("CHANGE-1304");
+    expect(blockedText).toContain(
+      "GET /rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes and GET /rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes/{issueTypeId}",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const allowed = await client.callTool({
+      name: "execute",
+      arguments: {
+        code: `async () => {
+          const types = await codemode.request({
+            method: "GET",
+            path: "/rest/api/3/issue/createmeta/PROJ/issuetypes",
+          });
+          const fields = await codemode.request({
+            method: "GET",
+            path: "/rest/api/3/issue/createmeta/PROJ/issuetypes/10001",
+          });
+          return { types, fields };
+        }`,
+      },
+    });
+
+    expect(allowed.isError).not.toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

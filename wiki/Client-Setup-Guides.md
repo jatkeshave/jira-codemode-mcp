@@ -211,25 +211,28 @@ Config file: `~/.gemini/antigravity/mcp_config.json`.
 
 ---
 
-## Recommended Companion Skill (`atlassian-adf`)
+## Recommended Companion Skills (`jira-cloud` & `atlassian-adf`)
 
-Jira Cloud Platform v3 OAS3 specifications omit JSON Schemas for `Comment.body` and issue `description` fields. Pair your MCP client configuration with the progressive [`atlassian-adf`](Atlassian-Document-Format-Skill) skill (from [`jatkeshave/skills`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf)) so your agent generates valid ADF `version: 1` documents without bloating the MCP tool context (~1,000 tokens).
+Pair your MCP client configuration with the two progressive-disclosure skills from [`jatkeshave/skills`](https://github.com/jatkeshave/skills) while keeping MCP `tools/list` overhead at **~1.4k–1.5k tokens**:
+
+- [`jira-cloud`](https://github.com/jatkeshave/skills/tree/main/skills/jira-cloud): Platform v3, Software Agile, and JSM multi-API workflows (split `createmeta`, transition pre-checks, pagination, and uploads).
+- [`atlassian-adf`](Atlassian-Document-Format-Skill): ADF `version: 1` schema validation for untyped OAS3 fields (`Comment.body`, `description`), Platform v3 vs. JSM plain-string rules, and `adf-cli.mjs`.
 
 ### Install via `npx` or `pnx`
 
 ```bash
 # Install for the current project
-npx skills add jatkeshave/skills@atlassian-adf
-pnx skills add jatkeshave/skills@atlassian-adf
+npx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf
+pnx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf
 
 # Install globally (-g) for all projects
-npx skills add jatkeshave/skills@atlassian-adf -g
-pnx skills add jatkeshave/skills@atlassian-adf -g
+npx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf -g
+pnx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf -g
 ```
 
 ### Manual Client Setup
 
-- **Manual setup**: For clients that do not use the `skills` CLI, copy [`skills/atlassian-adf/`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) from [`jatkeshave/skills`](https://github.com/jatkeshave/skills) into your client's project or global skills directory (e.g., `.agents/skills/atlassian-adf`, `.claude/skills/atlassian-adf`, `~/.agents/skills/atlassian-adf`, or `~/.gemini/antigravity/skills/atlassian-adf`).
+- **Manual setup**: For clients that do not use the `skills` CLI, copy [`skills/jira-cloud/`](https://github.com/jatkeshave/skills/tree/main/skills/jira-cloud) and [`skills/atlassian-adf/`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) from [`jatkeshave/skills`](https://github.com/jatkeshave/skills) into your client's project or global skills directory (e.g., `.agents/skills/`, `.claude/skills/`, `~/.agents/skills/`, or `~/.gemini/antigravity/skills/`).
 - **Pre-flight CLI**: Run `node <skill-dir>/scripts/adf-cli.mjs validate [file.json] [--json]` (reads `stdin` if omitted) or `node <skill-dir>/scripts/adf-cli.mjs export [file.json] --format <text|markdown|html>` from any directory with zero extra dependencies.
 
 See the [Atlassian Document Format Skill](Atlassian-Document-Format-Skill) guide for full schema, endpoint, and trap details.
