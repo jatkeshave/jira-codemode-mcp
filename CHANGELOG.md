@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/jatkeshave/jira-codemode-mcp/compare/v1.0.0...v1.1.0) (2027-01-02)
+
+
+### Features
+
+* **jira:** add lifecycle guardrails, upload XSRF headers, and CHANGE-1304 block ([#48](https://github.com/jatkeshave/jira-codemode-mcp/issues/48)) ([9e8cc2c](https://github.com/jatkeshave/jira-codemode-mcp/commit/9e8cc2c1d0a0fd93bdc694d0d621b3652af35a0d))
+
 ## [1.0.0](https://github.com/jatkeshave/jira-codemode-mcp/compare/v0.2.4...v1.0.0) (2026-12-28)
 
 
