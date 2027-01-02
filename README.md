@@ -279,27 +279,30 @@ claude mcp add jira \
 
 ---
 
-## Companion Agent Skill (`atlassian-adf`)
+## Companion Agent Skills (`jira-cloud` & `atlassian-adf`)
 
-Atlassian's official Platform v3 OpenAPI 3.0 specification leaves rich-text fields such as `Comment.body` (`{ "description": "The comment text in Atlassian Document Format..." }`) and `IssueUpdateDetails.fields` (`{ "type": "object", "additionalProperties": {} }`) untyped. Embedding the full Draft-04 Atlassian Document Format (ADF) JSON Schema directly inside MCP tool definitions would bloat upfront context and defeat Code Mode's **~1,000-token** footprint.
+Embedding full multi-API workflow playbooks and the Draft-04 Atlassian Document Format (ADF) JSON Schema directly inside MCP tool definitions would bloat upfront context and defeat Code Mode's **~1.4k–1.5k token** `tools/list` footprint. Atlassian's official Platform v3 OpenAPI 3.0 specification also leaves rich-text fields such as `Comment.body` and `IssueUpdateDetails.fields` untyped.
 
-[`atlassian-adf`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) (hosted in [`jatkeshave/skills`](https://github.com/jatkeshave/skills)) solves this with **progressive, on-demand disclosure**: agents load ADF `version: 1` node/mark rules, Platform v3 vs. JSM plain-string comment distinctions, and common `400 INVALID_INPUT` guardrails only when authoring or converting Jira rich text.
+Two companion skills in [`jatkeshave/skills`](https://github.com/jatkeshave/skills) solve this with **progressive, on-demand disclosure**:
 
-### Install the Skill
+- [`jira-cloud`](https://github.com/jatkeshave/skills/tree/main/skills/jira-cloud): Multi-API Platform v3, Software Agile, and Jira Service Management workflows (split `createmeta` field discovery, transition screen pre-checks via `?expand=transitions.fields`, JQL token pagination, Agile sprint chaining, JSM request/queue flows, and multipart uploads).
+- [`atlassian-adf`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf): ADF `version: 1` node/mark contracts for untyped OAS3 rich-text fields, Platform v3 ADF vs. JSM plain-string comment rules, `400 INVALID_INPUT` guardrails, and the standalone `adf-cli.mjs` validator/exporter.
 
-Install into the current workspace or globally (`-g`) with `npx` or `pnx` (`pnpm` v12):
+### Install the Skills
+
+Install both skills together into the current workspace or globally (`-g`) with `npx` or `pnx` (`pnpm` v12):
 
 ```bash
 # Project-scoped install
-npx skills add jatkeshave/skills@atlassian-adf
-pnx skills add jatkeshave/skills@atlassian-adf
+npx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf
+pnx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf
 
 # Global install (-g) across workspaces
-npx skills add jatkeshave/skills@atlassian-adf -g
-pnx skills add jatkeshave/skills@atlassian-adf -g
+npx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf -g
+pnx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf -g
 ```
 
-- **Manual Client Installation**: If your MCP client does not use the `skills` CLI, copy [`skills/atlassian-adf/`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) from [`jatkeshave/skills`](https://github.com/jatkeshave/skills) into your project or global skills folder (for example `.agents/skills/atlassian-adf`, `.claude/skills/atlassian-adf`, `~/.agents/skills/atlassian-adf`, or `~/.gemini/antigravity/skills/atlassian-adf`).
+- **Manual Client Installation**: If your MCP client does not use the `skills` CLI, copy [`skills/jira-cloud/`](https://github.com/jatkeshave/skills/tree/main/skills/jira-cloud) and [`skills/atlassian-adf/`](https://github.com/jatkeshave/skills/tree/main/skills/atlassian-adf) from [`jatkeshave/skills`](https://github.com/jatkeshave/skills) into your project or global skills folder (for example `.agents/skills/`, `.claude/skills/`, `~/.agents/skills/`, or `~/.gemini/antigravity/skills/`).
 
 ### Standalone ADF Validator & Exporter (`adf-cli.mjs`)
 
@@ -390,7 +393,8 @@ See the [Cloudflare Workers Deployment wiki page](https://github.com/jatkeshave/
 - **Node 22+ `--permission` Sandbox (`NodeSandboxExecutor`)**: Untrusted Code Mode scripts execute in a child process with `env: {}`, restricted read-only FS scope, zero write/child-process/worker permissions, heap cap, `fetch`/`WebSocket` removed, and a fresh `vm.createContext` compartment killed via `SIGKILL` on timeout.
 - **SSRF Origin Locking**: `createJiraRequester` rejects absolute URLs, `//`, backslashes, control characters, and `..` traversal before calling `fetch`, keeping all requests locked to `resolveJiraOrigin(config.auth)`.
 - **Safe Read-Only Mode (`--read-only` / `JIRA_READ_ONLY=true`)**: Blocks all mutating methods (`PUT`, `PATCH`, `DELETE`, mutating `POST`) while allowing `GET`, `HEAD`, and Jira Cloud v3's active read-only `POST` endpoints (`/rest/api/3/search/jql`, `/rest/api/3/search/id`, `/rest/api/3/search/approximate-count`, `/rest/api/3/jql/parse`, `/rest/api/3/jql/match`, `/rest/api/3/expression/evaluate`, `/rest/api/3/expression/analyse`).
-- **Removed-Endpoint Enforcement**: Blocks removed Jira Cloud endpoints (`GET/POST /rest/api/3/search`, `POST /rest/api/3/expression/eval`, `CHANGE-2046`) before network I/O with replacement guidance, and strips them from the OpenAPI spec exposed by `search`.
+- **Removed-Endpoint Enforcement**: Blocks removed Jira Cloud endpoints (`GET/POST /rest/api/3/search` and `POST /rest/api/3/expression/eval` under `CHANGE-2046`, plus monolithic `GET /rest/api/3/issue/createmeta` under `CHANGE-1304`) before network I/O with replacement guidance, and strips them from the OpenAPI spec exposed by `search`.
+- **Automatic Jira Headers**: Injects `X-ExperimentalApi: opt-in` on `/rest/servicedeskapi/` requests and `X-Atlassian-Token: no-check` on Platform v3 and JSM multipart upload `POST` endpoints (issue attachments, avatar uploads, and JSM `attachTemporaryFile`).
 - **MCP `stdio` Purity**: All server diagnostics write strictly to `stderr` so JSON-RPC frames on `stdout` stay uncorrupted.
 
 ---

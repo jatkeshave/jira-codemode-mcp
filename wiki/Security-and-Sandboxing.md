@@ -29,7 +29,7 @@ When deployed via `src/worker.ts`, `@cloudflare/codemode`'s `DynamicWorkerExecut
 
 ## 3. Read-Only Mode (`--read-only` / `JIRA_READ_ONLY=true`) & Deprecated-Endpoint Guard
 
-Removed Jira Cloud endpoints (`GET/POST /rest/api/3/search` and `POST /rest/api/3/expression/eval`, Atlassian `CHANGE-2046`) are blocked in **all** modes before network I/O with explicit replacement guidance, and stripped from compacted/merged OpenAPI specs returned by `search`.
+Removed Jira Cloud endpoints (`GET/POST /rest/api/3/search` and `POST /rest/api/3/expression/eval` under Atlassian `CHANGE-2046`, plus monolithic `GET /rest/api/3/issue/createmeta` under Atlassian `CHANGE-1304`) are blocked in **all** modes before network I/O with explicit replacement guidance, and stripped from compacted/merged OpenAPI specs returned by `search`.
 
 When read-only mode is enabled:
 

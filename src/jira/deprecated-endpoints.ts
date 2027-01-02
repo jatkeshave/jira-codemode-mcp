@@ -27,6 +27,13 @@ export const REMOVED_JIRA_ENDPOINTS: readonly RemovedJiraEndpoint[] = [
     replacement: "POST /rest/api/3/expression/evaluate",
     changeId: "CHANGE-2046",
   },
+  {
+    method: "GET",
+    path: "/rest/api/3/issue/createmeta",
+    replacement:
+      "GET /rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes and GET /rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes/{issueTypeId}",
+    changeId: "CHANGE-1304",
+  },
 ];
 
 const REMOVED_ENDPOINT_MAP: ReadonlyMap<string, RemovedJiraEndpoint> = new Map(

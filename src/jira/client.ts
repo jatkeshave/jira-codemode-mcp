@@ -17,6 +17,20 @@ const RETRYABLE_STATUS_CODES = new Set([429, 503]);
 const MAX_RETRY_DELAY_MS = 30_000;
 const BASE_BACKOFF_MS = 250;
 
+const XSRF_NO_CHECK_POST_PATTERNS: readonly RegExp[] = [
+  /^\/rest\/api\/3\/issue\/[^/]+\/attachments$/,
+  /^\/rest\/api\/3\/(?:issuetype|project)\/[^/]+\/avatar2$/,
+  /^\/rest\/api\/3\/universal_avatar\/type\/[^/]+\/owner\/[^/]+$/,
+  /^\/rest\/servicedeskapi\/servicedesk\/[^/]+\/attachTemporaryFile$/,
+];
+
+function requiresNoCheckXsrfHeader(method: string, normalizedEndpointPath: string): boolean {
+  if (method !== "POST") {
+    return false;
+  }
+  return XSRF_NO_CHECK_POST_PATTERNS.some((pattern) => pattern.test(normalizedEndpointPath));
+}
+
 export interface JiraRequestOptions {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | string;
   path: string;
@@ -246,6 +260,10 @@ function buildRequestInit(
     normalizedEndpointPath.startsWith("/rest/servicedeskapi/")
   ) {
     headers.set("X-ExperimentalApi", "opt-in");
+  }
+
+  if (requiresNoCheckXsrfHeader(method, normalizedEndpointPath)) {
+    headers.set("X-Atlassian-Token", "no-check");
   }
 
   let body: RequestBody | undefined;

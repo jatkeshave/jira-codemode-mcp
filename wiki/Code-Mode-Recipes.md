@@ -2,6 +2,13 @@
 
 Every `search` and `execute` call takes a single `code` string containing an **async JavaScript arrow function** (`async () => { ... }`). Do not use TypeScript syntax inside `code`.
 
+> **Companion Skills:** Install both progressive-disclosure skills from [`jatkeshave/skills`](https://github.com/jatkeshave/skills) — `jira-cloud` for Platform/Agile/JSM multi-API workflows and `atlassian-adf` for ADF v1 schema validation and `adf-cli.mjs`:
+>
+> ```bash
+> npx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf
+> pnx skills add jatkeshave/skills@jira-cloud jatkeshave/skills@atlassian-adf
+> ```
+
 ---
 
 ## 1. Discovering Endpoints with `search`
@@ -257,9 +264,87 @@ async () => {
 
 ---
 
-## 5. Querying Jira Service Management (JSM) Queues
+## 5. Issue Create & Transition Lifecycle (Split `createmeta` -> Create -> Transition)
 
-`createJiraRequester` automatically injects `X-ExperimentalApi: opt-in` on `/rest/servicedeskapi/` requests:
+Monolithic `GET /rest/api/3/issue/createmeta` was removed (`CHANGE-1304`) and is blocked before network I/O. Discover issue types and required create fields using the split endpoints, create the issue, inspect allowed transitions with `?expand=transitions.fields`, and then transition in a single `execute` script:
+
+```javascript
+async () => {
+  const projectKey = "PROJ";
+
+  // 1. Discover issue types for the project (split createmeta step 1)
+  const metaTypes = await codemode.request({
+    method: "GET",
+    path: `/rest/api/3/issue/createmeta/${projectKey}/issuetypes`,
+  });
+  const issueType = (metaTypes.issueTypes ?? metaTypes.values ?? []).find((t) => t.name === "Task");
+  if (!issueType) return { error: `Task issue type not found in ${projectKey}` };
+
+  // 2. Inspect required create fields for the issue type (split createmeta step 2)
+  const metaFields = await codemode.request({
+    method: "GET",
+    path: `/rest/api/3/issue/createmeta/${projectKey}/issuetypes/${issueType.id}`,
+  });
+  const requiredFields = (metaFields.fields ?? metaFields.values ?? [])
+    .filter((f) => f.required === true)
+    .map((f) => f.fieldId ?? f.key);
+
+  // 3. Create the issue with ADF v1 description
+  const created = await codemode.request({
+    method: "POST",
+    path: "/rest/api/3/issue",
+    body: {
+      fields: {
+        project: { key: projectKey },
+        issuetype: { id: issueType.id },
+        summary: "Audit webhook retry backoff",
+        description: {
+          type: "doc",
+          version: 1,
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Verify exponential backoff ceiling is 30s." }],
+            },
+          ],
+        },
+      },
+    },
+  });
+
+  // 4. Inspect available transitions and any required transition screen fields
+  const transitionsResp = await codemode.request({
+    method: "GET",
+    path: `/rest/api/3/issue/${created.key}/transitions`,
+    query: { expand: "transitions.fields" },
+  });
+  const targetTransition = (transitionsResp.transitions ?? []).find(
+    (t) => t.name === "In Progress",
+  );
+  if (!targetTransition) {
+    return { key: created.key, requiredFields, transitioned: false };
+  }
+
+  // 5. Execute the transition (include any required screen fields from step 4)
+  await codemode.request({
+    method: "POST",
+    path: `/rest/api/3/issue/${created.key}/transitions`,
+    body: { transition: { id: targetTransition.id } },
+  });
+
+  return {
+    key: created.key,
+    requiredFields,
+    transitionedTo: targetTransition.name,
+  };
+};
+```
+
+---
+
+## 6. Querying Jira Service Management (JSM) Queues
+
+`createJiraRequester` automatically injects `X-ExperimentalApi: opt-in` on `/rest/servicedeskapi/` requests and `X-Atlassian-Token: no-check` on Platform v3 and JSM multipart upload `POST` endpoints (attachments, avatars, and `attachTemporaryFile`):
 
 ```javascript
 async () => {
