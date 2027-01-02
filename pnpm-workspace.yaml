@@ -9,6 +9,9 @@ allowBuilds:
   husky: true
   workerd: true
 
+overrides:
+  ws: ">=8.23.4"
+
 catalog:
   "@biomejs/biome": ^2.6.11
   "@cfworker/json-schema": ^4.1.1
